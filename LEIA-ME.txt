@@ -1,0 +1,166 @@
+NEXO STUDIO — SITE PRONTO
+════════════════════════════════════════════
+
+ESTRUTURA (tudo já no lugar — site completo)
+
+  nexo-site.html
+  GUIA-DE-MIDIA.txt    ← onde salvar cada foto/vídeo (nomes, pastas
+                         e proporções — consulte antes de trocar mídia)
+  assets/
+    transicao/
+      transicao-1.mp4        ← vídeo do voo (JÁ INCLUÍDO, H.264 all-intra
+                             otimizado p/ folhear com o scroll)
+      poster-transicao.jpg   ← 1º frame do vídeo (JÁ INCLUÍDO)
+    imagens/
+      flutuante-1.jpg … flutuante-6.jpg
+                             ← as 6 imagens do carrossel de portfólio
+                               da seção Projetos (JÁ INCLUÍDAS —
+                               interiores; troque pelas suas)
+      destaque-estudio.jpg   ← imagem flutuante do bloco 01 (Estúdio),
+                               com os cards "Atmosfera & Iluminação",
+                               "Enquadramento Poético" e "Impacto
+                               Sensorial" ao lado (frame do voo)
+      destaque-filmes.jpg    ← render FINAL do comparador Clay vs Render
+                               (2º bloco do Estúdio; proporção 1.45)
+      clay-comparador.jpg    ← modelo CLAY do comparador (JÁ INCLUÍDO:
+                               P&B simulado a partir do render final —
+                               troque pelo seu clay real mantendo o
+                               nome e o mesmo enquadramento)
+    videos/
+      proximos-servicos.mp4  ← vídeo do card "Próximos serviços"
+                               (1080p; já vai um trecho do voo como
+                               demonstração — substitua pelo seu
+                               mantendo o mesmo nome)
+
+COMO FUNCIONA
+  • 1 único vídeo de fundo, folheado pelo scroll (15.04s, 6 capítulos).
+  • O cabeçalho é uma PÍLULA flutuante (fundo translúcido com blur):
+    monograma NX + links à esquerda/centro e, à direita, "Montar
+    escopo" (desce até o configurador) e o dourado "Solicitar
+    proposta" (abre o modal de leads). No celular ficam só o logo e
+    o Menu (menu fullscreen assume os links).
+  • O vídeo de fundo começa ABAIXO do cabeçalho (faixa preta no
+    topo — o header fica sempre sobre fundo sólido) e acompanha a
+    página até o fim. Para o vídeo encostar no topo de novo: no CSS
+    procure #interactive-bg e troque top:82px por top:0.
+  • Cada seção ancora um trecho do voo através do atributo data-t
+    dentro de cada <section>. Alturas das seções controlam o ritmo;
+    o data-t garante a sincronia mesmo se você mudar os textos.
+  • Se um vídeo faltar, o fundo fica preto e um aviso discreto no
+    canto mostra o caminho esperado (é pequeno e discreto).
+  • A seção Projetos ("O projeto ganha vida") exibe UMA JANELA única
+    de portfólio em forma de carrossel: todas as imagens em
+    sequência, com setas laterais, bolinhas, contador "01 / 06",
+    avanço automático a cada 4,5s (pausa com o mouse em cima) e
+    swipe no celular (BLOCO 14 do código). Nomes e tipos de cada
+    projeto ficam no array GAL_ITENS dentro do BLOCO 14. A borda
+    arredondada e a altura da janela ficam em .gallery no CSS
+    (76vh no desktop, 60vh no celular).
+  • A seção Estúdio (bloco 01) tem uma imagem flutuante com 3 cards de
+    descrição ao lado — ela cresce e encolhe pelo scroll (BLOCO 10).
+    Os textos dos cards estão no HTML, procure
+    "destaque-card". A imagem é assets/imagens/destaque-estudio.jpg.
+  • O 2º bloco do Estúdio é o COMPARADOR "Da malha geométrica à
+    atmosfera habitada" (BLOCO 15): janela com divisor arrastável —
+    clay à esquerda, render final à direita —, presets 100% CGI /
+    50/50 / 100% Clay e setas ← → no teclado. Imagens:
+    destaque-filmes.jpg (final) e clay-comparador.jpg (clay; o
+    arquivo atual é uma simulação P&B — substitua pelo clay real
+    mantendo o nome; sem o arquivo, o site simula com um filtro).
+  • Depois do carrossel de Projetos vem o CONFIGURADOR ARQUITETÔNICO
+    (BLOCO 16): o cliente escolhe escala & tipologia, disciplinas &
+    entregáveis e mood & direção de arte; o painel "Resumo da
+    configuração" calcula o cronograma estimado — (base da escala +
+    soma das disciplinas) − 20% de pipeline paralelo — e o botão
+    "Enviar configuração ao ateliê" abre o modal de leads (BLOCO 11)
+    já preenchido com o resumo. PRAZOS PRÉ-DEFINIDOS: data-base
+    (dias de base de cada escala) e data-dias (acréscimo de cada
+    disciplina), editáveis direto no HTML, na seção id="configurador".
+  • Antes do rodapé há um PRÉ-RODAPÉ com a chamada final "Pronto
+    para dar forma visual…" e o badge "Slots de produção abertos"
+    (bolinha verde pulsante — escassez de agenda). O botão "Agendar
+    reunião de direção" também abre o modal de leads com a mensagem
+    pronta.
+  • Mais abaixo do configurador vem o título "Próximos serviços" e um card
+    flutuante centralizado para vídeo (largura máx. 1080px; cresce e
+    encolhe pelo scroll como os outros flutuantes). O vídeo toca em
+    loop, sem som, enquanto o card está na tela — e pausa quando sai.
+    Para usar o seu vídeo: salve em assets/videos/proximos-servicos.mp4
+    (1080p, H.264, sem áudio) mantendo o nome do arquivo.
+  • Espaço entre as seções (MODO BEM JUNTO): entre o bloco 1 e o 2
+    (Estúdio → Projetos) é .intro — margin-bottom:4vh +
+    padding-bottom:60px — e o topo de .work — padding-top:60px.
+    Após o bloco 2 (Projetos) é .work — margin-bottom:4vh +
+    padding-bottom:60px; o bloco 3 (Processo) é .process — padding de
+    60px em cima/embaixo e margin-bottom:4vh (faixa centrada removida);
+    o Manifesto (.statement) também perdeu a faixa (era
+    min-height:140vh) e o vão de chegada agora é a faixa de
+    parceiros (.partners). Para dar mais ar entre as seções, aumente
+    esses números no CSS. O respiro interno das demais seções é
+    .section-pad.
+  • Sem painel na seção Contato: o saguão aparece em
+    plena luz no capítulo final.
+
+CAPTAÇÃO DE LEADS (BLOCO 11 — já ativo)
+  • A seção Contato tem o botão dourado "SOLICITAR PROPOSTA"; no
+    celular também aparece um botão fixo no canto após o início da
+    rolagem. Clicando abre o formulário (nome, e-mail, telefone,
+    tipo de projeto e mensagem).
+  • JÁ FUNCIONA sem configurar nada: ao enviar, o app de e-mail do
+    cliente abre com tudo preenchido, destinado ao e-mail do site.
+  • Para receber no WHATSAPP do estúdio: abra o nexo-site.html,
+    procure "const LEADS" (perto do final, BLOCO 11) e preencha:
+        whatsapp: "5511991234567",   ← 55 + DDD + número, só dígitos
+    Ao enviar, o WhatsApp abre com nome, tipo de projeto e mensagem
+    já escritos.
+  • Para receber POR E-MAIL sozinho (o cliente nem sai do site):
+    crie uma chave grátis em web3forms.com e cole em chaveWeb3Forms.
+    A ordem de envio é: Web3Forms → WhatsApp → e-mail.
+
+PADRÃO LANDING PAGE — NOVIDADES (já ativas)
+  • CTA NO TOPO: no desktop, o botão dourado "SOLICITAR PROPOSTA"
+    fica fixo no canto direito do cabeçalho e abre o mesmo modal de
+    leads. No celular ele não aparece — o botão flutuante e o menu
+    fullscreen assumem a conversão.
+  • PROVA SOCIAL: faixa discreta "Quem já confia na NEXO" entre o
+    Manifesto e o Contato, com nomes de parceiros em serif itálico
+    (sem depoimentos escritos). ⚠️ TROQUE pelos nomes reais: no
+    nexo-site.html procure class="partner".
+  • RODAPÉ COMPLETO: logo + descrição, colunas Navegação e
+    Institucional, Contato (endereço, telefone, e-mail, horário),
+    redes sociais (Instagram, LinkedIn e YouTube), newsletter e
+    barra de copyright.
+  • NEWSLETTER do rodapé: usa a MESMA configuração do BLOCO 11
+    (const LEADS). Com chaveWeb3Forms o cadastro chega por e-mail
+    sozinho; sem chave, abre o app de e-mail preenchido. O WhatsApp
+    não é usado na newsletter.
+  • ⚠️ PLACEHOLDERS PARA TROCAR (procure "TROQUE" no nexo-site.html):
+      - Endereço, telefone e horário (coluna Contato do rodapé)
+      - E-mail contato@nexostudio.com.br (rodapé e seção Contato)
+      - Links das redes sociais (procure foot-social; são links
+        data-todo e não navegam até você colocar os endereços reais)
+      - Política de Privacidade e Termos de Uso (data-todo; crie as
+        páginas ou cole os links e remova o data-todo)
+      - Nomes dos parceiros (procure class="partner")
+
+PUBLICAR
+  1. Envie a pasta inteira (HTML + assets/) para a hospedagem.
+  2. ⚠️ O vídeo de fundo deve se chamar EXATAMENTE transicao-1.mp4
+     — uma extensão só. "transicao-1.mp4.mp4" = fundo preto.
+  3. As 6 imagens do carrossel de Projetos estão em assets/imagens/
+     (flutuante-1.jpg a flutuante-6.jpg). Para trocá-las pelas suas,
+     mantenha os mesmos nomes de arquivo — nada mais precisa mudar
+     (se renomear projetos, ajuste o array GAL_ITENS no BLOCO 14).
+
+POR QUE O VÍDEO NÃO ENGASGA
+  O mp4 incluído tem keyframe em TODOS os quadros (all-intra): ao
+  rolar, o navegador acha cada posição na hora, decodificando 1
+  quadro só. Se você for trocar o vídeo, mantenha essa regra.
+
+FUNDO EM 1080p (OPCIONAL — rode no seu computador e substitua o mp4)
+  ffmpeg -i transicao-original.mp4 -vf scale=1920:-2 \
+         -c:v libx264 -crf 23 -preset veryfast \
+         -g 1 -keyint_min 1 -sc_threshold 0 \
+         -an -movflags +faststart transicao-1.mp4
+  (o -g 1 é o que mantém a fluidez no scroll; em 1080p o arquivo
+   fica em torno de 30-40MB — só use se o upload não for problema)

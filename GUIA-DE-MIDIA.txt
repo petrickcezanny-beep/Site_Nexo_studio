@@ -1,0 +1,143 @@
+NEXO STUDIO — GUIA DE MÍDIA (onde e como salvar cada arquivo)
+════════════════════════════════════════════════════════════
+
+REGRA DE OURO
+  • Salve cada arquivo EXATAMENTE com o nome indicado, na pasta indicada.
+  • Nada precisa mudar no código: trocou o arquivo (mantendo o nome),
+    o site já mostra o novo.
+  • Nomes sempre em minúsculas, sem espaços e sem acentos.
+  • Vídeo de fundo: uma extensão só — transicao-1.mp4, nunca .mp4.mp4.
+  • O site SEMPRE corta a imagem para preencher o card (nunca deforma).
+    Para o enquadramento sair como você planejou, respeite as proporções
+    de cada card (indicadas abaixo).
+
+MAPA DA PASTA DO SITE
+  nexo-site.html
+  GUIA-DE-MIDIA.txt    ← este arquivo
+  LEIA-ME.txt          ← instruções gerais do site
+  assets/
+    transicao/         ← vídeo de fundo + capa
+    imagens/           ← todas as fotos dos cards flutuantes
+    videos/            ← vídeo do card "Próximos serviços"
+
+
+════════════════════════════════════════════════════════════
+1) assets/transicao/transicao-1.mp4 — O VÍDEO DE FUNDO
+════════════════════════════════════════════════════════════
+  Onde aparece: atrás de tudo, o voo aéreo que o scroll "folheia"
+  (hero → Estúdio → Projetos → Processo → Manifesto → Contato).
+
+  Proporção: 16:9 (panorâmico). Atual: 1280×718, 15.04 segundos.
+  Formato: MP4 (H.264), SEM áudio, com keyframe em TODOS os quadros
+  (é isso que deixa o folhear pelo scroll instantâneo, sem engasgar).
+
+  Se for trocar, gere assim (rode no seu computador, com ffmpeg):
+    ffmpeg -i seu-video.mp4 -vf scale=1280:-2 -c:v libx264 -crf 23 \
+           -preset veryfast -g 1 -keyint_min 1 -sc_threshold 0 \
+           -an -movflags +faststart transicao-1.mp4
+
+  Versão 1080p (opcional, mais nítida; fica ~30-40MB):
+    ffmpeg -i seu-video.mp4 -vf scale=1920:-2 -c:v libx264 -crf 23 \
+           -preset veryfast -g 1 -keyint_min 1 -sc_threshold 0 \
+           -an -movflags +faststart transicao-1.mp4
+
+  ⚠️ O -g 1 é o que mantém a fluidez no scroll — não retire.
+  ⚠️ O nome deve ser EXATAMENTE transicao-1.mp4 (uma extensão só).
+     Nome errado = fundo preto.
+
+  Dica: o ritmo das seções está no atributo data-t de cada <section>
+  e nas alturas (min-height) do CSS — se o seu vídeo tiver duração
+  diferente, nada quebra: só o "ponto" de cada capítulo muda de lugar.
+  Para reencaixar os capítulos, ajuste os data-t (0 = início do vídeo).
+
+════════════════════════════════════════════════════════════
+2) assets/transicao/poster-transicao.jpg — CAPA DO VÍDEO
+════════════════════════════════════════════════════════════
+  Onde aparece: como 1º quadro, enquanto o vídeo carrega (decorativo).
+  Proporção: 16:9 (ex.: 1280×718). JPG.
+
+  Gerar a capa a partir do seu vídeo novo:
+    ffmpeg -ss 0 -i transicao-1.mp4 -frames:v 1 -q:v 3 poster-transicao.jpg
+
+════════════════════════════════════════════════════════════
+3) assets/imagens/flutuante-1.jpg … flutuante-6.jpg — CARROSSEL DA
+   SEÇÃO PROJETOS ("O projeto ganha vida")
+════════════════════════════════════════════════════════════
+  Onde aparece: na JANELA ÚNICA de portfólio (carrossel) da seção
+  02 / Projetos — uma moldura grande abaixo do título, com setas,
+  bolinhas, contador e avanço automático.
+
+  Proporção: a janela é larga (~16:9). O site corta a imagem para
+  preencher, sem deformar (object-fit: cover). Para o enquadramento
+  sair inteiro, use imagens ~16:9 — ex.: 1600×900 ou 1920×1080.
+  (As atuais são 1280×1032, mais quadradas — aparecem cortadas em
+  cima/embaixo, o que também funciona bem.)
+  Formato: JPG, qualidade 75-85 (arquivos de ~150-400KB carregam voando).
+
+  Ordem: flutuante-1 é o primeiro slide, flutuante-6 é o último
+  (Casa Ipê). Quer trocar a ordem? Renomeie os arquivos e ajuste
+  também o array GAL_ITENS no BLOCO 14 do nexo-site.html (nomes e
+  tipos exibidos em cada slide). Quer trocar uma foto? Sobrescreva
+  mantendo o nome.
+
+════════════════════════════════════════════════════════════
+4) assets/imagens/destaque-estudio.jpg — ESTÚDIO (1º bloco)
+════════════════════════════════════════════════════════════
+  Onde aparece: imagem flutuante do bloco 01 / Estúdio, com os cards
+  "Atmosfera & Iluminação", "Enquadramento Poético" e "Impacto
+  Sensorial" ao lado.
+
+  Proporção: 1.16 (ex.: 1000×862 px). JPG, qualidade 75-85.
+
+════════════════════════════════════════════════════════════
+5) assets/imagens/destaque-filmes.jpg — COMPARADOR (RENDER FINAL)
+════════════════════════════════════════════════════════════
+  Onde aparece: lado DIREITO do comparador "Da malha geométrica à
+  atmosfera habitada" (2º bloco do Estúdio) — a janela com divisor
+  arrastável Clay vs Render.
+
+  Proporção: 1.45 (ex.: 1400×965 px). JPG, qualidade 75-85.
+  Para trocar: substitua o arquivo mantendo o nome.
+
+════════════════════════════════════════════════════════════
+5b) assets/imagens/clay-comparador.jpg — COMPARADOR (MODELO CLAY)
+════════════════════════════════════════════════════════════
+  Onde aparece: lado ESQUERDO do comparador Clay vs Render.
+
+  IMPORTANTE: o arquivo atual é uma SIMULAÇÃO (P&B gerado do
+  render final). Quando você tiver o clay REAL, renderize o MESMO
+  enquadramento do destaque-filmes.jpg (proporção 1.45, ex.
+  1400×965) e salve como clay-comparador.jpg — o site passa a
+  usá-lo automaticamente, sem mexer em código. Se o arquivo não
+  existir, o site simula o clay com um filtro na própria imagem
+  final (nada quebra).
+
+════════════════════════════════════════════════════════════
+6) assets/videos/proximos-servicos.mp4 — CARD "PRÓXIMOS SERVIÇOS"
+════════════════════════════════════════════════════════════
+  Onde aparece: no card flutuante centralizado (largura máx. 1080px)
+  abaixo da tarja de serviços. Toca em loop, sem som, enquanto o card
+  está na tela — e pausa quando sai da tela.
+
+  Proporção: 16:9, 1080p (1920×1080). MP4 (H.264), SEM áudio.
+  O arquivo atual é só um trecho de demonstração — substitua pelo seu
+  mantendo o nome (não precisa do -g 1 aqui, ele roda contínuo):
+
+    ffmpeg -i seu-video.mp4 -vf scale=1920:-2 -c:v libx264 -crf 23 \
+           -preset veryfast -an -movflags +faststart proximos-servicos.mp4
+
+  Enquanto o vídeo não carrega, aparece um aviso discreto "Seu próximo
+  serviço" — ele some sozinho assim que o vídeo carrega.
+
+════════════════════════════════════════════════════════════
+CHECKLIST FINAL
+════════════════════════════════════════════════════════════
+  [ ] Todos os arquivos com o nome EXATO, nas pastas certas?
+  [ ] Vídeo de fundo com UMA extensão só (transicao-1.mp4)?
+  [ ] Imagens em JPG, qualidade 75-85, nas proporções indicadas?
+  [ ] Recarregou o site com cache limpo (Ctrl+F5) para conferir?
+
+  Fundo preto? → nome do vídeo de fundo está errado.
+  Foto "cortada demais"? → proporção muito diferente do card.
+  Publicação: envie a pasta INTEIRA (HTML + LEIA-ME + GUIA + assets/)
+  para a hospedagem, mantendo a estrutura de pastas.

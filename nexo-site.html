@@ -1,0 +1,2029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0908">
+  <meta name="description" content="NEXO Studio — visualização arquitetônica que transforma projetos em desejo, compreensão e decisão.">
+  <title>NEXO Studio — Architectural Visualization</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --black:#090909;
+      --brown:#17120f;
+      --bone:#eeeae2;
+      --cream:#d9d0c4;
+      --muted:#918a82;
+      --gold:#c7a46a;
+      --line:rgba(238,234,226,.13);
+      --pad:clamp(22px,4vw,68px);
+      --ease:cubic-bezier(.19,1,.22,1);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{
+      background:var(--black);color:var(--bone);
+      font-family:"Inter Tight",Arial,sans-serif;font-weight:300;
+      line-height:1.45;overflow-x:hidden;
+      -webkit-font-smoothing:antialiased;
+      cursor:none;
+    }
+    body.menu-open{overflow:hidden}
+    a{color:inherit;text-decoration:none}
+    img{width:100%;height:100%;object-fit:cover;display:block}
+    button{font:inherit;color:inherit;background:none;border:0;cursor:none}
+    ::selection{background:var(--gold);color:var(--black)}
+    .serif{font-family:"Instrument Serif",Georgia,serif;font-style:italic}
+    .eyebrow{
+      color:var(--muted);font-size:10px;letter-spacing:.2em;
+      text-transform:uppercase
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       FUNDO DA PÁGINA = 1 ÚNICO VÍDEO, FOLHEADO PELO SCROLL.
+       O voo (aérea → fachada → varandas → saguão) é cortado em
+       capítulos; cada seção ancora um trecho (data-t no HTML).
+       Se o vídeo faltar, o fundo fica no preto do site e um
+       aviso discreto aparece no canto (BLOCO 7).
+       📁 assets/transicao/transicao-1.mp4   (H.264, sem áudio)
+       📁 assets/transicao/poster-transicao.jpg
+       ═══════════════════════════════════════════════════════════ */
+    #interactive-bg{
+      position:fixed;left:0;right:0;bottom:0;
+      /* o vídeo começa ABAIXO do cabeçalho (cabeçalho ≈ 78px de
+         altura + folga: faixa preta no topo, header sempre legível
+         sobre fundo sólido) e acompanha a página até o fim */
+      top:82px;z-index:0;pointer-events:none;
+      background:var(--black);
+    }
+    #interactive-bg video{
+      width:100%;height:100%;object-fit:cover;display:block;
+    }
+    /* véu de legibilidade: mais leve no topo, mais denso embaixo */
+    #interactive-bg:after{
+      content:"";position:absolute;inset:0;
+      /* --velo é controlado pelo BLOCO 7: o véu abre no capítulo
+         final para mostrar o saguão "BEM VINDO NEXO" em plena luz */
+      background:linear-gradient(180deg,
+        rgba(0,0,0,calc(.30*var(--velo,1))) 0%,
+        rgba(0,0,0,calc(.55*var(--velo,1))) 55%,
+        rgba(0,0,0,calc(.75*var(--velo,1))) 100%);
+    }
+    main{position:relative;z-index:1}
+
+    /* granulado de filme sobre tudo (bem sutil) */
+    .grain{
+      position:fixed;inset:-50%;z-index:1900;pointer-events:none;opacity:.055;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+    }
+
+    /* cursor */
+    .cursor,.cursor-dot{position:fixed;z-index:2000;pointer-events:none;border-radius:50%;left:0;top:0}
+    .cursor{
+      width:38px;height:38px;border:1px solid rgba(238,234,226,.55);
+      transform:translate(-50%,-50%);
+      transition:width .45s var(--ease),height .45s var(--ease),background .45s var(--ease),border .45s var(--ease)
+    }
+    .cursor-dot{
+      width:4px;height:4px;background:var(--bone);transform:translate(-50%,-50%)
+    }
+    .cursor-label{
+      position:absolute;inset:0;display:grid;place-items:center;
+      font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:#090909;
+      opacity:0;transition:opacity .3s
+    }
+    body.hovering .cursor{width:86px;height:86px;background:var(--gold);border-color:var(--gold)}
+    body.hovering .cursor-label{opacity:1}
+    body.hovering .cursor-dot{opacity:0}
+    @media(hover:none){
+      body{cursor:auto}.cursor,.cursor-dot{display:none}
+      button{cursor:pointer}
+    }
+
+    /* loader */
+    #loader{
+      position:fixed;inset:0;background:var(--black);z-index:3000;
+      display:flex;align-items:flex-end;justify-content:space-between;
+      padding:var(--pad);transition:transform 1.2s var(--ease)
+    }
+    #loader.done{transform:translateY(-101%)}
+    .loader-logo{font-size:clamp(58px,12vw,170px);line-height:.78;letter-spacing:-.06em}
+    #count{font-size:clamp(58px,12vw,170px);line-height:.78;color:var(--muted);letter-spacing:-.06em}
+    #bar{position:absolute;left:0;bottom:0;height:2px;background:var(--gold);width:0}
+
+    /* nav — cabeçalho CÁPSULA flutuante (padrão do novo modelo):
+       fundo translúcido com blur, borda arredondada, monograma dourado
+       e botões à direita. Sem mix-blend-mode (a pílula tem fundo
+       próprio, que não distorceria mais o dourado). */
+    .nav{
+      position:fixed;top:12px;left:50%;transform:translateX(-50%);
+      width:min(1380px,calc(100% - 2*var(--pad)));z-index:1200;
+      padding:12px 14px 12px 22px;display:flex;align-items:center;justify-content:space-between;
+      background:rgba(9,9,9,.58);
+      backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+      border:1px solid rgba(238,234,226,.14);border-radius:999px;
+      box-shadow:0 18px 50px rgba(0,0,0,.45)
+    }
+    .logo{font-size:17px;letter-spacing:.27em;font-weight:500;display:flex;align-items:center;gap:13px}
+    .logo:before{
+      content:"NX";display:inline-flex;align-items:center;justify-content:center;
+      width:32px;height:32px;border-radius:50%;background:var(--gold);
+      color:var(--black);font-size:10px;font-weight:600;letter-spacing:.06em;flex-shrink:0
+    }
+    .nav-links{display:flex;gap:30px;list-style:none;font-size:11px;text-transform:uppercase;letter-spacing:.14em}
+    .nav-links a{position:relative}
+    .nav-links a:after{
+      content:"";position:absolute;left:0;bottom:-7px;width:0;height:1px;
+      background:currentColor;transition:width .5s var(--ease)
+    }
+    .nav-links a:hover:after{width:100%}
+    /* ações à direita: botão secundário escuro ("Montar escopo",
+       desce até o configurador) + CTA dourado (abre o modal de leads) */
+    .nav-actions{display:flex;align-items:center;gap:10px}
+    .nav-scope{
+      background:rgba(238,234,226,.1);color:var(--bone);
+      padding:11px 18px;border-radius:999px;
+      font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;
+      transition:transform .5s var(--ease),background .5s var(--ease)
+    }
+    .nav-scope:hover{transform:translateY(-2px);background:rgba(238,234,226,.18)}
+    .menu-btn{display:none;font-size:11px;letter-spacing:.15em;text-transform:uppercase}
+    @media(max-width:1100px){.nav-links{gap:18px}}
+    @media(max-width:960px){.nav-scope{display:none}}
+    @media(max-width:760px){
+      .nav-links{display:none}.menu-btn{display:block}
+      .nav{top:10px;padding:10px 12px 10px 18px}
+      .nav-cta{display:none}
+      .logo{font-size:15px}
+    }
+
+    /* CTA dourado do topo — agora DENTRO da pílula (o cabeçalho não
+       usa mais mix-blend-mode, então o dourado não distorce).
+       Abre o modal de leads (BLOCO 11). No celular sai de cena: a
+       conversão fica por conta do botão flutuante (.lead-fab) e do
+       menu fullscreen. */
+    .nav-cta{
+      background:var(--gold);color:var(--black);
+      padding:11px 20px;border-radius:999px;
+      font-size:10px;letter-spacing:.18em;text-transform:uppercase;font-weight:500;
+      transition:transform .5s var(--ease),background .5s var(--ease)
+    }
+    .nav-cta:hover{transform:translateY(-2px);background:#d8b87c}
+
+    /* mobile menu */
+    .mobile-menu{
+      position:fixed;inset:0;background:var(--brown);z-index:1100;
+      display:flex;flex-direction:column;justify-content:center;padding:var(--pad);
+      transform:translateY(-100%);transition:transform .8s var(--ease)
+    }
+    .mobile-menu.open{transform:none}
+    .mobile-menu a{font-size:clamp(42px,13vw,78px);line-height:.95;margin:8px 0}
+    .mobile-menu .serif{color:var(--gold)}
+
+    /* ═══ ALTURA DAS SEÇÕES = RITMO DO VÍDEO ═══
+       6 seções altas + respiro grande entre elas espalham os 15s
+       do vídeo por ~1.000vh de rolagem (rolar fica cinematográfico).
+       O tempo exato de cada capítulo está no data-t de cada
+       <section> — a altura só ajusta o ritmo, nunca dessincroniza. */
+    section{position:relative;background:transparent}
+    .section-pad{padding:clamp(120px,17vw,260px) var(--pad)}
+
+    /* hero — a aérea das torres nas nuvens */
+    .hero{min-height:100svh;display:grid;align-items:end;position:relative;margin-bottom:70vh}
+    .hero-content{position:relative;z-index:2;padding:0 var(--pad) 8vh;max-width:1100px}
+    .hero-kicker{margin-bottom:28px;display:flex;align-items:center;gap:14px}
+    .hero-kicker span:first-child{width:34px;height:1px;background:var(--gold)}
+    .hero h1{
+      font-size:clamp(65px,10.2vw,165px);font-weight:300;line-height:.82;
+      letter-spacing:-.065em;max-width:1100px
+    }
+    .hero h1 .serif{color:var(--gold)}
+    .hero-bottom{
+      position:absolute;z-index:2;bottom:28px;right:var(--pad);
+      display:flex;align-items:center;gap:18px;color:var(--muted)
+    }
+    .scroll-line{width:70px;height:1px;background:var(--muted)}
+    @media(max-width:600px){.hero h1{font-size:19vw}.hero-bottom{display:none}}
+
+    /* 01 estúdio — descida pela fachada */
+    .intro{
+      display:grid;grid-template-columns:1fr 2.1fr;gap:8vw;
+      min-height:170vh;align-items:center;
+      /* ESPAÇO APÓS O BLOCO 1 (Estúdio → Projetos): mesmo padrão do
+         fim do Bloco 2 — vão = margin-bottom + padding-bottom.
+         BEM JUNTO: 4vh + 60px (antes era 48vh + ~244px).
+         Zerar de vez: 0vh e 0px */
+      margin-bottom:4vh;padding-bottom:60px
+    }
+    .intro-copy{font-size:clamp(30px,4.1vw,68px);line-height:1.02;letter-spacing:-.045em}
+    .intro-copy .serif{color:var(--gold)}
+    .intro-side{align-self:end;color:var(--muted);font-size:14px;max-width:350px}
+    @media(max-width:800px){.intro{grid-template-columns:1fr;gap:60px;min-height:150vh}.intro-side{max-width:500px}}
+
+    /* 01 estúdio — destaque: imagem flutuante + cards de descrição laterais.
+       A imagem participa do BLOCO 10 (cresce/encolhe com o scroll) e os
+       cards surgem em sequência (.reveal com atraso escalonado). */
+    .destaque{
+      grid-column:1/-1;
+      display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(40px,6vw,88px);
+      align-items:center;max-width:1180px;margin:13vh auto 0
+    }
+    .destaque-media{
+      display:block;aspect-ratio:1.16;overflow:hidden;position:relative;
+      border-radius:80px;border:1px solid rgba(238,234,226,.16);
+      box-shadow:0 34px 90px rgba(0,0,0,.6);background:#191817;
+      will-change:transform,opacity
+    }
+    .destaque-media img{width:100%;height:100%;object-fit:cover;display:block}
+    .destaque-media:after{content:"";position:absolute;inset:0;border-radius:inherit;
+      background:linear-gradient(0deg,rgba(0,0,0,.3),transparent 42%);pointer-events:none}
+    .destaque-cards{display:grid;gap:20px}
+    .destaque-card{
+      border:1px solid var(--line);background:rgba(238,234,226,.05);
+      border-radius:26px;padding:24px 28px
+    }
+    .destaque-card:nth-child(2){margin-left:34px}
+    .destaque-card h3{font-size:19px;font-weight:400;letter-spacing:-.01em;margin-bottom:7px}
+    .destaque-card .num{font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+      color:var(--gold);font-size:16px;margin-right:12px}
+    .destaque-card p{color:var(--muted);font-size:14.5px;line-height:1.6}
+    .destaque-card:nth-child(2).reveal{transition-delay:.15s}
+    .destaque-card:nth-child(3).reveal{transition-delay:.3s}
+    /* variação espelhada: textos à esquerda, imagem flutuante à direita.
+       (antes da media query: no celular a regra de 1 coluna vence por ordem) */
+    .destaque.rev{grid-template-columns:.92fr 1.08fr;margin-top:9vh}
+    .destaque.rev .destaque-media{aspect-ratio:1.45}
+    .destaque-card .ic{display:block;color:var(--gold);margin-bottom:12px}
+    .destaque-card .ic svg{width:22px;height:22px;display:block}
+
+    /* 01 estúdio (2º bloco) — COMPARADOR CLAY vs RENDER (BLOCO 15).
+       Janela com divisor arrastável: à esquerda o modelo Clay,
+       à direita o render final. O clay usa assets/imagens/
+       clay-comparador.jpg; SEM esse arquivo, o site simula o clay
+       a partir da própria imagem final com um filtro (clay-fallback).
+       Presets: 100% CGI · 50/50 · 100% Clay (teclado ← → também). */
+    .clay-title{font-size:clamp(34px,4.2vw,58px);font-weight:300;letter-spacing:-.05em;line-height:.92;margin:16px 0 18px}
+    .clay-title .serif{color:var(--gold)}
+    .clay-head p{color:var(--muted);font-size:15px;line-height:1.6;max-width:430px}
+    .clay-wrap{
+      position:relative;aspect-ratio:1.45;border-radius:80px;overflow:hidden;
+      border:1px solid rgba(238,234,226,.16);box-shadow:0 34px 90px rgba(0,0,0,.6);
+      background:#191817;touch-action:pan-y;user-select:none;-webkit-user-select:none
+    }
+    .clay-wrap img{
+      position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+      display:block;pointer-events:none
+    }
+    .clay-img{clip-path:inset(0 50% 0 0)}
+    .clay-img.clay-fallback{filter:grayscale(1) brightness(1.18) contrast(.92)}
+    .clay-anim .clay-img{transition:clip-path .55s var(--ease)}
+    .clay-anim .clay-bar{transition:left .55s var(--ease)}
+    .clay-bar{position:absolute;top:0;bottom:0;width:2px;background:rgba(238,234,226,.85);z-index:2;pointer-events:none}
+    .clay-handle{
+      position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+      width:48px;height:48px;border-radius:50%;background:var(--gold);color:var(--black);
+      display:grid;place-items:center;box-shadow:0 10px 28px rgba(0,0,0,.55)
+    }
+    .clay-handle svg{width:18px;height:18px;display:block}
+    .clay-badge{
+      position:absolute;top:18px;z-index:3;font-size:9px;letter-spacing:.18em;
+      text-transform:uppercase;background:rgba(9,9,9,.55);
+      border:1px solid rgba(238,234,226,.2);padding:8px 14px;border-radius:999px;
+      backdrop-filter:blur(6px);color:var(--bone)
+    }
+    .clay-badge.left{left:18px}
+    .clay-badge.right{right:18px}
+    .clay-foot{
+      position:absolute;left:0;bottom:0;width:100%;z-index:3;
+      display:flex;justify-content:space-between;align-items:center;gap:14px;
+      padding:48px 22px 16px;
+      background:linear-gradient(0deg,rgba(0,0,0,.55),transparent);pointer-events:none
+    }
+    .clay-foot > span{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--bone)}
+    .clay-presets{display:flex;gap:8px;pointer-events:auto}
+    .clay-presets button{
+      font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+      padding:8px 12px;border-radius:999px;border:1px solid rgba(238,234,226,.25);
+      background:rgba(9,9,9,.5);color:var(--bone);backdrop-filter:blur(6px);
+      transition:background .35s,color .35s,border-color .35s
+    }
+    .clay-presets button:hover{background:var(--gold);color:var(--black);border-color:transparent}
+    @media(max-width:800px){
+      .clay-wrap{border-radius:48px}
+      .clay-foot{flex-wrap:wrap;gap:10px}
+      .clay-badge{font-size:8px;padding:6px 10px}
+    }
+    @media(max-width:800px){
+      .destaque,.destaque.rev{grid-template-columns:1fr;margin-top:10vh;gap:34px}
+      .destaque-card:nth-child(2){margin-left:0}
+      .destaque-media{border-radius:48px}
+    }
+
+    /* 02 projetos — varandas e detalhes (6 imagens flutuantes) */
+    .work{min-height:210vh;
+      /* ESPAÇO ANTES DO BLOCO 2 (Estúdio → Projetos):
+         padding-top 60px (antes ~244px do section-pad) */
+      padding-top:60px;
+      /* ESPAÇO APÓS O BLOCO 2 (Projetos → Processo):
+         vão = margin-bottom + padding-bottom.
+         BEM JUNTO: 4vh + 60px (antes era 18vh + ~244px).
+         Zerar de vez: 0vh e 0px */
+      margin-bottom:4vh;padding-bottom:60px}
+    .work-head{display:flex;justify-content:space-between;align-items:end;margin-bottom:65px}
+    .work-title{font-size:clamp(54px,8vw,125px);letter-spacing:-.06em;font-weight:300;line-height:.82}
+    .work-title .serif{color:var(--gold)}
+    /* 02 projetos — JANELA ÚNICA DE PORTFÓLIO (carrossel).
+       Uma só moldura, logo abaixo do título "O projeto ganha vida",
+       exibindo todas as imagens em sequência (BLOCO 14 no JS).
+       Altura da janela: height abaixo — no celular, 60vh. */
+    .gallery{
+      position:relative;margin:0 auto;
+      max-width:1450px;height:min(76vh,860px);
+      border-radius:80px;overflow:hidden;
+      border:1px solid rgba(238,234,226,.16);
+      box-shadow:0 34px 90px rgba(0,0,0,.6);
+      background:#191817
+    }
+    .gal-track{display:flex;height:100%;transition:transform .95s var(--ease)}
+    .gal-slide{position:relative;flex:0 0 100%;height:100%;overflow:hidden}
+    .gal-slide img{width:100%;height:100%;object-fit:cover;display:block}
+    .gal-slide:after{
+      content:"";position:absolute;inset:0;
+      background:linear-gradient(0deg,rgba(0,0,0,.52),transparent 42%);
+      pointer-events:none
+    }
+    .gal-info{
+      position:absolute;left:0;bottom:0;width:100%;z-index:3;
+      padding:64px var(--pad) 30px;
+      display:flex;justify-content:space-between;align-items:flex-end;gap:18px
+    }
+    .gal-name{font-size:clamp(22px,2.5vw,34px);letter-spacing:-.02em}
+    .gal-type{font-size:10px;color:var(--cream);letter-spacing:.16em;text-transform:uppercase;text-align:right}
+    .gal-dots{display:flex;gap:9px;align-items:center;padding-bottom:10px}
+    .gal-dot{width:7px;height:7px;border-radius:50%;background:rgba(238,234,226,.3);
+      transition:background .3s,transform .3s}
+    .gal-dot.on{background:var(--gold);transform:scale(1.3)}
+    .gal-arrow{
+      position:absolute;top:50%;z-index:4;
+      width:54px;height:54px;border-radius:50%;
+      border:1px solid rgba(238,234,226,.28);
+      background:rgba(9,9,9,.42);backdrop-filter:blur(6px);
+      display:grid;place-items:center;color:var(--bone);
+      transform:translateY(-50%);
+      transition:background .4s,border-color .4s,color .4s
+    }
+    .gal-arrow:hover{background:var(--gold);border-color:transparent;color:var(--black)}
+    .gal-arrow svg{width:20px;height:20px;display:block}
+    .gal-prev{left:26px}
+    .gal-next{right:26px}
+    .gal-count{
+      position:absolute;top:28px;right:30px;z-index:4;
+      font-size:11px;letter-spacing:.2em;color:var(--bone);
+      background:rgba(9,9,9,.42);border:1px solid rgba(238,234,226,.22);
+      padding:9px 16px;border-radius:999px;backdrop-filter:blur(6px)
+    }
+    @media(max-width:800px){
+      .gallery{height:60vh;border-radius:48px}
+      .gal-arrow{width:44px;height:44px}
+      .gal-prev{left:14px}.gal-next{right:14px}
+      .gal-count{top:16px;right:16px}
+      .gal-info{padding:54px 22px 20px;flex-wrap:wrap;gap:10px}
+    }
+
+    /* 02 projetos — CONFIGURADOR ARQUITETÔNICO (no lugar da antiga
+       tarja de serviços). Grupos de escolha à esquerda (escala,
+       disciplinas, direção de arte) + painel "Resumo da configuração"
+       à direita com cronograma calculado no BLOCO 16. O botão
+       "Enviar configuração ao ateliê" abre o modal de leads (BLOCO 11)
+       já preenchido. Prazos e bases: data-base/data-dias no HTML. */
+    .cfg{
+      display:grid;grid-template-columns:1.25fr .75fr;gap:24px;
+      max-width:1250px;margin:14vh auto 0
+    }
+    .cfg-grupo{margin-bottom:34px}
+    .cfg-grupo:last-child{margin-bottom:0}
+    .cfg-label{
+      display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+      color:var(--muted);margin-bottom:14px
+    }
+    .cfg-opts{display:grid;gap:10px}
+    .cfg-opts.g3{grid-template-columns:repeat(3,1fr)}
+    .cfg-opts.g2{grid-template-columns:repeat(2,1fr)}
+    .cfg-opt{
+      text-align:left;border:1px solid var(--line);background:rgba(9,9,9,.62);
+      border-radius:18px;padding:16px 18px;cursor:pointer;color:var(--bone);
+      display:flex;flex-direction:column;gap:5px;align-items:flex-start;
+      transition:border-color .35s,background .35s,transform .5s var(--ease)
+    }
+    .cfg-opt b{font-weight:400;font-size:14.5px;letter-spacing:-.01em}
+    .cfg-opt small{color:var(--muted);font-size:11.5px;line-height:1.4}
+    .cfg-opt .prazo{color:var(--gold);font-size:10px;letter-spacing:.12em}
+    .cfg-opt.sel{border-color:var(--gold);background:rgba(199,164,106,.12)}
+    .cfg-opt:hover{transform:translateY(-2px)}
+    .cfg-painel{
+      border:1px solid rgba(199,164,106,.35);background:rgba(12,11,10,.88);
+      backdrop-filter:blur(8px);border-radius:28px;padding:30px 28px;
+      height:max-content;position:sticky;top:110px
+    }
+    .cfg-painel .eyebrow{display:block;margin-bottom:8px}
+    .cfg-painel h3{
+      font-size:24px;font-weight:400;letter-spacing:-.02em;margin-bottom:20px;
+      display:flex;justify-content:space-between;align-items:center;gap:12px
+    }
+    .cfg-copy{
+      width:40px;height:40px;border-radius:12px;flex-shrink:0;
+      border:1px solid rgba(199,164,106,.4);color:var(--gold);
+      display:grid;place-items:center;
+      transition:background .35s,color .35s
+    }
+    .cfg-copy svg{width:16px;height:16px;display:block}
+    .cfg-copy:hover,.cfg-copy.ok{background:var(--gold);color:var(--black)}
+    .cfg-linha{
+      display:flex;justify-content:space-between;gap:14px;
+      padding:12px 0;border-top:1px solid var(--line);font-size:12.5px
+    }
+    .cfg-linha span{color:var(--muted);flex-shrink:0}
+    .cfg-linha b{font-weight:400;text-align:right}
+    .cfg-linha b.gold{color:var(--gold)}
+    .cfg-crono{
+      margin-top:16px;border-top:1px solid var(--line);padding-top:18px;
+      display:flex;justify-content:space-between;align-items:center;gap:10px
+    }
+    .cfg-crono small{
+      display:block;color:var(--muted);font-size:9px;letter-spacing:.18em;
+      text-transform:uppercase;margin-bottom:7px
+    }
+    .cfg-crono strong{
+      font-size:clamp(26px,3vw,36px);font-weight:300;color:var(--gold);
+      letter-spacing:-.02em;display:block
+    }
+    .cfg-crono em{
+      font-style:normal;font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+      border:1px solid rgba(238,234,226,.25);padding:7px 11px;border-radius:999px;
+      color:var(--bone);flex-shrink:0
+    }
+    .cfg-enviar{
+      width:100%;margin-top:22px;background:var(--gold);color:var(--black);
+      padding:16px 20px;border-radius:999px;font-size:11px;letter-spacing:.16em;
+      text-transform:uppercase;font-weight:500;
+      transition:transform .5s var(--ease),background .5s var(--ease)
+    }
+    .cfg-enviar:hover{transform:translateY(-2px);background:#d8b87c}
+    .cfg-nota{color:var(--muted);font-size:11px;line-height:1.5;margin-top:12px;text-align:center}
+    @media(max-width:980px){
+      .cfg{grid-template-columns:1fr;margin-top:10vh}
+      .cfg-painel{position:static}
+      .cfg-opts.g3{grid-template-columns:repeat(2,1fr)}
+    }
+    @media(max-width:560px){.cfg-opts.g2,.cfg-opts.g3{grid-template-columns:1fr}}
+
+    /* PRÉ-RODAPÉ — chamada final com badge de agenda (padrão do novo
+       modelo). O botão abre o modal de leads (BLOCO 11) com a
+       mensagem pronta para agendar reunião de direção. */
+    .prefoot{padding:14vh var(--pad) 10vh}
+    .prefoot-inner{
+      max-width:1450px;margin:0 auto;display:flex;
+      justify-content:space-between;align-items:flex-end;gap:40px
+    }
+    .prefoot h2{
+      font-size:clamp(40px,5.8vw,88px);font-weight:300;
+      letter-spacing:-.055em;line-height:.9;margin-top:26px
+    }
+    .prefoot h2 .serif{color:var(--gold)}
+    .prefoot-right{display:flex;flex-direction:column;align-items:flex-end;gap:22px;flex-shrink:0}
+    .prefoot-cta{
+      background:var(--gold);color:var(--black);
+      padding:20px 32px;border-radius:999px;
+      font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;
+      display:flex;align-items:center;gap:10px;
+      transition:transform .5s var(--ease),background .5s var(--ease)
+    }
+    .prefoot-cta:hover{transform:translateY(-3px);background:#d8b87c}
+    .prefoot-cta svg{width:14px;height:14px;display:block}
+    .prefoot-badge{
+      display:inline-flex;align-items:center;gap:10px;
+      font-size:9px;letter-spacing:.2em;text-transform:uppercase;
+      border:1px solid rgba(238,234,226,.25);padding:10px 16px;
+      border-radius:999px;color:var(--bone)
+    }
+    .prefoot-badge i{
+      width:7px;height:7px;border-radius:50%;background:#7fb069;
+      box-shadow:0 0 12px rgba(127,176,105,.8);
+      animation:cfg-pulsa 2.2s infinite
+    }
+    @keyframes cfg-pulsa{0%,100%{opacity:1}50%{opacity:.35}}
+    @media(max-width:900px){
+      .prefoot{padding:10vh var(--pad) 6vh}
+      .prefoot-inner{flex-direction:column;align-items:flex-start}
+      .prefoot-right{align-items:flex-start}
+    }
+
+    /* 02 projetos — próximos serviços: título + vídeo flutuante centralizado.
+       O card participa do BLOCO 10 (cresce/encolhe com o scroll) e o vídeo
+       toca em loop enquanto está na tela (BLOCO 12). Arquivo esperado:
+       assets/videos/proximos-servicos.mp4 (1080p). Para trocar, substitua
+       o arquivo mantendo o nome; o max-width abaixo controla o tamanho. */
+    .prox-title{
+      text-align:center;font-weight:300;letter-spacing:-.02em;
+      font-size:clamp(24px,3.4vw,42px);margin:16vh 0 7vh
+    }
+    .prox-media{
+      position:relative;aspect-ratio:16/9;overflow:hidden;
+      max-width:1080px;margin:0 auto;
+      border-radius:80px;border:1px solid rgba(238,234,226,.16);
+      box-shadow:0 34px 90px rgba(0,0,0,.6);background:#191817;
+      will-change:transform,opacity
+    }
+    .prox-media video{width:100%;height:100%;object-fit:cover;display:block}
+    .prox-aviso{
+      position:absolute;inset:0;display:flex;flex-direction:column;
+      align-items:center;justify-content:center;gap:10px;
+      color:var(--muted);font-size:11px;letter-spacing:.14em;
+      text-transform:uppercase;text-align:center;pointer-events:none
+    }
+    .prox-aviso strong{color:var(--bone);font-weight:400;text-transform:none;letter-spacing:.02em;font-size:13px}
+    @media(max-width:800px){
+      .prox-title{margin:12vh 0 6vh}
+      .prox-media{border-radius:48px}
+    }
+
+    /* 03 processo — entre as torres, descida à entrada */
+    /* ESPAÇO DO BLOCO 3 (Processo): faixa centrada REMOVIDA (era 120vh)
+       e padding mínimo em cima/embaixo — BEM JUNTO com o que vem antes
+       e depois (antes: 18vh de margem + ~244px de padding de cada lado) */
+    .process{margin-bottom:4vh;padding-top:60px;padding-bottom:60px;
+      display:flex;align-items:center}
+    .process-grid{display:grid;grid-template-columns:1fr 1fr;gap:10vw;width:100%}
+    .process-title{font-size:clamp(55px,7vw,110px);line-height:.84;letter-spacing:-.06em}
+    .process-title .serif{color:var(--gold)}
+    .steps{border-top:1px solid var(--line)}
+    .step{display:grid;grid-template-columns:55px 1fr;gap:20px;padding:28px 0;border-bottom:1px solid var(--line)}
+    .step-no{color:var(--gold);font-size:11px}
+    .step h3{font-size:23px;font-weight:300;margin-bottom:8px}
+    .step p{font-size:13px;color:var(--muted);max-width:450px}
+    @media(max-width:800px){.process-grid{grid-template-columns:1fr;gap:70px}}
+
+    /* 04 manifesto — aproximação do saguão; vidro escuro deixa o vídeo aparecer */
+    .statement{
+      background:rgba(9,9,9,.62);
+      /* faixa centrada REMOVIDA — o vidro agora cola no texto
+         (era min-height:140vh; para dar altura de novo, adicione
+         ex.: min-height:110vh) */
+      display:flex;align-items:center;
+      /* o vão de chegada (era margin-bottom:48vh) agora pertence à
+         faixa de parceiros (.partners), logo abaixo deste bloco */
+      margin-bottom:0
+    }
+    .statement-inner{padding:var(--pad);max-width:1450px;width:100%}
+    .statement h2{
+      font-size:clamp(58px,9.6vw,155px);line-height:.84;
+      letter-spacing:-.065em;font-weight:300
+    }
+    .statement h2 .serif{color:var(--gold)}
+    .statement-meta{display:flex;justify-content:space-between;margin-top:80px;padding-top:20px;border-top:1px solid var(--line);font-size:11px;text-transform:uppercase;letter-spacing:.14em}
+
+    /* 05 contato — saguão NEXO; texto direto sobre o vídeo, sem painel */
+    .contact{
+      color:var(--bone);
+      min-height:100vh;display:flex;align-items:flex-end
+    }
+    .contact-inner{width:100%;padding:var(--pad)}
+    .contact h2{font-size:clamp(65px,12vw,190px);line-height:.78;letter-spacing:-.075em;font-weight:300}
+    .contact h2 .serif{color:var(--gold)}
+    .contact-row{display:flex;justify-content:space-between;align-items:end;margin-top:90px;border-top:1px solid rgba(238,234,226,.25);padding-top:22px}
+    .contact-email{font-size:clamp(22px,3vw,45px);letter-spacing:-.03em}
+    .contact-small{font-size:11px;text-transform:uppercase;letter-spacing:.15em}
+    @media(max-width:650px){.contact-row{display:block}.contact-small{margin-top:25px}}
+
+    /* ═══ CAPTAÇÃO DE LEADS — botão, modal e botão flutuante (BLOCO 11) ═══ */
+    .lead-cta-wrap{margin-top:40px;display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+    .lead-cta{
+      display:inline-flex;align-items:center;gap:14px;
+      background:var(--gold);color:var(--black);
+      padding:19px 32px;border-radius:999px;
+      font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;
+      transition:transform .5s var(--ease),background .5s var(--ease)
+    }
+    .lead-cta:hover{transform:translateY(-3px);background:#d8b87c}
+    .lead-cta-line{width:26px;height:1px;background:var(--black)}
+    .lead-cta-note{font-size:10px;color:var(--muted);letter-spacing:.15em;text-transform:uppercase}
+    .lead-fab{
+      position:fixed;right:16px;bottom:16px;z-index:1300;
+      background:var(--gold);color:var(--black);
+      padding:15px 24px;border-radius:999px;
+      font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;
+      box-shadow:0 14px 38px rgba(0,0,0,.55);
+      opacity:0;pointer-events:none;transform:translateY(16px);
+      transition:opacity .5s var(--ease),transform .5s var(--ease)
+    }
+    .lead-fab.show{opacity:1;pointer-events:auto;transform:none}
+    body.menu-open .lead-fab{opacity:0!important;pointer-events:none}
+    @media(min-width:761px){.lead-fab{display:none}}
+
+    #lead-modal{
+      position:fixed;inset:0;z-index:1600;display:grid;place-items:end center;padding:24px;
+      visibility:hidden;transition:visibility 0s linear .65s
+    }
+    #lead-modal.open{visibility:visible;transition-delay:0s}
+    .lead-backdrop{
+      position:absolute;inset:0;background:rgba(9,9,9,.74);
+      -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+      opacity:0;transition:opacity .55s var(--ease)
+    }
+    #lead-modal.open .lead-backdrop{opacity:1}
+    .lead-panel{
+      position:relative;width:min(620px,100%);max-height:88svh;overflow:auto;
+      background:rgba(23,18,15,.97);border:1px solid rgba(238,234,226,.14);
+      border-radius:44px;padding:clamp(30px,5vw,54px);
+      transform:translateY(46px) scale(.97);opacity:0;
+      transition:transform .6s var(--ease),opacity .6s var(--ease)
+    }
+    #lead-modal.open .lead-panel{transform:none;opacity:1}
+    .lead-close{
+      position:absolute;top:18px;right:18px;width:44px;height:44px;border-radius:50%;
+      border:1px solid var(--line);color:var(--muted);display:grid;place-items:center;
+      transition:color .4s,border-color .4s,transform .5s var(--ease)
+    }
+    .lead-close:hover{color:var(--bone);border-color:var(--bone);transform:rotate(90deg)}
+    .lead-title{
+      font-size:clamp(34px,4.6vw,52px);font-weight:300;line-height:.95;
+      letter-spacing:-.045em;margin:16px 0 36px
+    }
+    .lead-title .serif{color:var(--gold)}
+    .lead-row{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+    .lead-field{margin-bottom:24px}
+    .lead-field label{
+      display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+      color:var(--muted);margin-bottom:4px
+    }
+    .lead-field input,.lead-field select,.lead-field textarea{
+      width:100%;background:transparent;color:var(--bone);
+      border:0;border-bottom:1px solid var(--line);border-radius:0;
+      font:inherit;font-size:15px;padding:10px 2px;outline:none;
+      transition:border-color .4s
+    }
+    .lead-field :is(input,select,textarea):focus{border-color:var(--gold)}
+    .lead-field ::placeholder{color:rgba(145,138,130,.5)}
+    .lead-field select option{background:#17120f;color:var(--bone)}
+    .lead-field textarea{resize:vertical;min-height:58px}
+    .lead-send{
+      width:100%;margin-top:6px;background:var(--gold);color:var(--black);
+      padding:18px 26px;border-radius:999px;
+      font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;
+      transition:transform .4s var(--ease),opacity .4s
+    }
+    .lead-send:hover{transform:translateY(-2px)}
+    .lead-send:disabled{opacity:.55;transform:none}
+    .lead-alt{margin-top:20px;font-size:12px;color:var(--muted);text-align:center}
+    .lead-alt a,.lead-ok a{color:var(--gold);border-bottom:1px solid rgba(199,164,106,.4);padding-bottom:2px}
+    .lead-ok{text-align:center;padding:26px 0 6px}
+    .lead-ok h4{font-size:clamp(36px,5vw,56px);font-weight:300;letter-spacing:-.045em;line-height:.95}
+    .lead-ok h4 .serif{color:var(--gold)}
+    .lead-ok p{color:var(--muted);font-size:14px;margin:18px 0 30px}
+    .lead-again{
+      border:1px solid var(--line);border-radius:999px;padding:13px 30px;
+      font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+      transition:border-color .4s,color .4s
+    }
+    .lead-again:hover{border-color:var(--gold);color:var(--gold)}
+    body.lead-lock{overflow:hidden}
+    @media(max-width:640px){
+      .lead-panel{width:100%;max-height:92svh;border-radius:30px 30px 0 0}
+      .lead-row{grid-template-columns:1fr}
+    }
+
+    /* prova social — faixa discreta de parceiros em serif itálico,
+       entre o Manifesto e o Contato. Os nomes ficam no HTML:
+       procure class="partner" para trocar pelos seus clientes. */
+    .partners{padding:18vh var(--pad) 24vh;text-align:center;
+      text-shadow:0 2px 26px rgba(0,0,0,.6)}
+    .partners-inner{max-width:1450px;margin:0 auto}
+    .partners-inner .eyebrow{display:block;margin-bottom:36px}
+    .partners-row{display:flex;flex-wrap:wrap;justify-content:center;
+      align-items:baseline;gap:20px 5.5vw;
+      /* mesma largura da vitrine de projetos → nomes equilibrados
+         (3 + 3 no desktop) em vez de 5 + 1 */
+      max-width:1060px;margin:0 auto}
+    .partner{
+      font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+      font-size:clamp(20px,2.4vw,33px);color:var(--cream);opacity:.75;
+      white-space:nowrap
+    }
+    .partner:nth-child(2).reveal{transition-delay:.07s}
+    .partner:nth-child(3).reveal{transition-delay:.14s}
+    .partner:nth-child(4).reveal{transition-delay:.21s}
+    .partner:nth-child(5).reveal{transition-delay:.28s}
+    .partner:nth-child(6).reveal{transition-delay:.35s}
+    @media(max-width:700px){.partners{padding:12vh var(--pad) 16vh}}
+
+    /* rodapé completo — mapa de apoio: navegação, institucional,
+       contato, redes sociais, newsletter e copyright.
+       Placeholders marcados com ⚠ TROQUE no HTML. */
+    .foot{
+      position:relative;z-index:1;
+      border-top:1px solid var(--line);background:rgba(9,9,9,.84);
+      padding:72px var(--pad) 34px
+    }
+    .foot-inner{max-width:1450px;margin:0 auto}
+    .foot-top{display:grid;grid-template-columns:1.15fr 2fr;gap:7vw;padding-bottom:58px}
+    .foot-logo{font-size:30px;letter-spacing:.24em;font-weight:500;width:fit-content}
+    .foot-logo .serif{color:var(--gold)}
+    .foot-tag{color:var(--muted);font-size:14px;line-height:1.65;max-width:340px;margin-top:18px}
+    .foot-social{display:flex;gap:13px;margin-top:28px}
+    .foot-social a{
+      width:42px;height:42px;border:1px solid var(--line);border-radius:50%;
+      display:grid;place-items:center;color:var(--muted);
+      transition:color .4s,border-color .4s,transform .5s var(--ease)
+    }
+    .foot-social a:hover{color:var(--gold);border-color:rgba(199,164,106,.55);transform:translateY(-3px)}
+    .foot-social svg{width:17px;height:17px;display:block}
+    .foot-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:34px}
+    .foot-col{display:flex;flex-direction:column;gap:12px;font-size:13.5px;color:var(--muted)}
+    .foot-col .eyebrow{margin-bottom:6px}
+    .foot-col a{width:fit-content;transition:color .3s}
+    .foot-col a:hover{color:var(--gold)}
+    .news-form{display:flex;gap:10px;margin-top:4px}
+    /* o atributo hidden (pós-envio) precisa vencer o display:flex acima */
+    .news-form[hidden]{display:none}
+    .news-form input{
+      flex:1;min-width:0;background:rgba(238,234,226,.055);
+      border:1px solid var(--line);border-radius:999px;color:var(--bone);
+      font:inherit;font-size:13px;padding:11px 18px;outline:none;
+      transition:border-color .4s
+    }
+    .news-form input:focus{border-color:var(--gold)}
+    .news-form input::placeholder{color:rgba(145,138,130,.5)}
+    .news-form button{
+      background:var(--gold);color:var(--black);border-radius:999px;
+      padding:11px 22px;font-size:10px;letter-spacing:.16em;
+      text-transform:uppercase;font-weight:500;
+      transition:transform .4s var(--ease),opacity .4s
+    }
+    .news-form button:hover{transform:translateY(-2px)}
+    .news-form button:disabled{opacity:.55;transform:none}
+    .news-ok{color:var(--gold);font-size:13px}
+    .foot-base{
+      display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+      border-top:1px solid var(--line);padding-top:26px;
+      font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)
+    }
+    @media(max-width:900px){
+      .foot-top{grid-template-columns:1fr;gap:52px}
+      .foot-cols{grid-template-columns:1fr 1fr;gap:42px 26px}
+    }
+    @media(max-width:760px){
+      /* abre espaço para o botão flutuante .lead-fab no fim da página */
+      .foot{padding-bottom:88px}
+    }
+    @media(max-width:520px){
+      .foot-cols{grid-template-columns:1fr}
+      .news-form{flex-direction:column}
+      .news-form button{padding:13px 22px}
+    }
+
+    /* aviso de vídeo ausente (só aparece se o arquivo falhar) */
+    #bg-aviso{
+      position:fixed;left:16px;bottom:16px;z-index:1500;display:none;
+      font-size:10px;letter-spacing:.08em;color:var(--gold);
+      background:rgba(9,9,9,.85);border:1px solid rgba(199,164,106,.35);
+      padding:10px 14px;max-width:78vw
+    }
+
+    /* reveal */
+    .reveal{opacity:0;transform:translateY(45px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+    .reveal.visible{opacity:1;transform:none}
+
+    @media (prefers-reduced-motion:reduce){
+      .reveal{opacity:1;transform:none;transition:none}
+      .destaque-media,.prox-media{transform:none!important;opacity:1!important;visibility:visible!important}
+      .gal-track{transition:none!important}
+      .clay-anim .clay-img,.clay-anim .clay-bar{transition:none!important}
+      .lead-fab,.lead-cta,.nav-cta,.foot-social a,.news-form button,.lead-backdrop,.lead-panel,.lead-send,.lead-close{transition:none}
+      .cursor,.cursor-dot{display:none}
+      body{cursor:auto}
+    }
+  </style>
+</head>
+
+<body>
+  <div id="loader">
+    <div class="loader-logo">N</div>
+    <div id="count">00</div>
+    <div id="bar"></div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════
+       FUNDO — 1 vídeo, folheado pelo scroll.
+       📁 Coloque ao lado deste HTML:
+         assets/transicao/transicao-1.mp4      (vídeo do voo)
+         assets/transicao/poster-transicao.jpg (1º frame, decorativo)
+       ⚠️ O arquivo deve se chamar exatamente transicao-1.mp4
+          (uma extensão só — não .mp4.mp4)
+       ═══════════════════════════════════════════════ -->
+  <div id="interactive-bg" aria-hidden="true">
+    <video id="scroll-video" muted playsinline preload="auto"
+           poster="assets/transicao/poster-transicao.jpg">
+      <source src="assets/transicao/transicao-1.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <div class="grain"></div>
+  <div class="cursor"><span class="cursor-label">View</span></div>
+  <div class="cursor-dot"></div>
+  <div id="bg-aviso"></div>
+
+  <header class="nav">
+    <a href="#inicio" class="logo">NEXO</a>
+    <nav aria-label="Navegação principal">
+      <ul class="nav-links">
+        <li><a href="#estudio">Estúdio</a></li>
+        <li><a href="#projetos">Projetos</a></li>
+        <li><a href="#configurador">Configurador</a></li>
+        <li><a href="#processo">Processo</a></li>
+        <li><a href="#contato">Contato</a></li>
+      </ul>
+    </nav>
+    <div class="nav-actions">
+      <a href="#configurador" class="nav-scope">Montar escopo</a>
+      <button class="nav-cta" id="navCta" type="button">Solicitar proposta</button>
+      <button class="menu-btn" id="menuBtn" aria-label="Abrir menu">Menu</button>
+    </div>
+  </header>
+
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="#estudio">Estúdio</a>
+    <a href="#projetos">Projetos</a>
+    <a href="#configurador">Configurador</a>
+    <a href="#processo">Processo</a>
+    <a href="#contato" class="serif">Vamos conversar.</a>
+  </div>
+
+  <main id="inicio">
+    <!-- ═══ CAPÍTULO 0 · AÉREA (0s → 4.4s) ═══
+         data-t = minuto do vídeo em que a seção "chega" na tela.
+         Duas torres orgânicas acima das nuvens. -->
+    <section class="hero" data-t="0">
+      <div class="hero-content">
+        <div class="hero-kicker eyebrow">
+          <span></span><span>Architectural Visualization Studio</span>
+        </div>
+        <h1>
+          Tornamos<br>
+          <span class="serif">visível</span> o que<br>
+          ainda não existe.
+        </h1>
+      </div>
+      <div class="hero-bottom eyebrow"><span>Scroll to explore</span><span class="scroll-line"></span></div>
+    </section>
+
+    <!-- ═══ CAPÍTULO 1 · FACHADA (4.4s → 8.2s) ═══
+         Câmera desce rente ao brise de madeira e ao verde. -->
+    <section class="intro section-pad" id="estudio" data-t="4.4">
+      <div class="eyebrow">01 / NEXO STUDIO</div>
+      <div>
+        <p class="intro-copy reveal">
+          Projetos não precisam apenas ser <span class="serif">explicados.</span>
+          Precisam ser sentidos, desejados e compreendidos antes mesmo de existirem.
+        </p>
+        <p class="intro-side reveal">
+          A NEXO conecta arquitetura e percepção através de imagens, filmes e experiências visuais de alto impacto.
+        </p>
+      </div>
+
+      <!-- destaque do estúdio: imagem flutuante (BLOCO 10) + cards laterais.
+           Para trocar a imagem: substitua assets/imagens/destaque-estudio.jpg -->
+      <div class="destaque">
+        <a class="destaque-media" href="#contato" aria-label="Conhecer nossos serviços">
+          <img src="assets/imagens/destaque-estudio.jpg" alt="Torres orgânicas com brises de madeira e vegetação — luz, textura e enquadramento">
+        </a>
+        <div class="destaque-cards">
+          <div class="destaque-card reveal">
+            <h3><span class="num">01</span>Atmosfera &amp; Iluminação</h3>
+            <p>Simulação precisa de luz natural, texturas e materiais — cada cena na hora exata do dia.</p>
+          </div>
+          <div class="destaque-card reveal">
+            <h3><span class="num">02</span>Enquadramento Poético</h3>
+            <p>Composição fotográfica guiada pelo encanto estético de cada detalhe.</p>
+          </div>
+          <div class="destaque-card reveal">
+            <h3><span class="num">03</span>Impacto Sensorial</h3>
+            <p>Uma experiência imersiva que acontece antes do primeiro tijolo ser assentado.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- destaque do estúdio (2): COMPARADOR CLAY vs RENDER (BLOCO 15)
+           no lugar da antiga imagem "Narrativa Visual". Divisor
+           arrastável: clay à esquerda, render final à direita.
+           Imagens: assets/imagens/destaque-filmes.jpg (final) e
+           clay-comparador.jpg (clay; sem ele o site simula com filtro).
+           Para trocar o render final: substitua destaque-filmes.jpg. -->
+      <div class="destaque rev">
+        <div class="destaque-cards">
+          <div class="clay-head reveal">
+            <div class="eyebrow">01.2 / Clay → Render</div>
+            <h3 class="clay-title">Da malha geométrica<br>à <span class="serif">atmosfera habitada.</span></h3>
+            <p>Arraste o divisor para comparar o modelo Clay com o render final. Cada junção construtiva, chanfro de marcenaria e índice de refração é modelado com rigor.</p>
+          </div>
+          <div class="destaque-card reveal">
+            <span class="num">01</span>
+            <h3>Modelagem Arquitetônica Fiel</h3>
+            <p>Compatibilidade direta com arquivos DWG, Revit e SketchUp, sem distorções de escala.</p>
+          </div>
+          <div class="destaque-card reveal">
+            <span class="num">02</span>
+            <h3>Shaders PBR &amp; Micro-Imperfeições</h3>
+            <p>Texturas digitalizadas com mapas de rugosidade, reflexão e relevo para realismo fotográfico.</p>
+          </div>
+        </div>
+        <div class="clay-wrap" id="clayWrap" role="slider" tabindex="0"
+             aria-label="Comparador Clay e Render final — arraste ou use as setas do teclado"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+          <img class="clay-final" src="assets/imagens/destaque-filmes.jpg" alt="Render final — cozinha e sala de jantar banhadas por luz quente">
+          <img class="clay-img" id="clayImg" src="assets/imagens/clay-comparador.jpg" alt="Modelo Clay — geometria pura, sem materiais"
+               onerror="this.onerror=null;this.src='assets/imagens/destaque-filmes.jpg';this.classList.add('clay-fallback')">
+          <span class="clay-badge left">Clay · Geometria 3D</span>
+          <span class="clay-badge right">Final · Render CGI</span>
+          <div class="clay-bar" id="clayBar">
+            <span class="clay-handle" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/></svg>
+            </span>
+          </div>
+          <div class="clay-foot">
+            <span>Arraste para inspecionar a malha</span>
+            <div class="clay-presets">
+              <button type="button" data-p="0">100% CGI</button>
+              <button type="button" data-p="50">50/50</button>
+              <button type="button" data-p="100">100% Clay</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ CAPÍTULO 2 · VARANDAS (8.2s → 11.6s) ═══
+         Close dos detalhes: madeira, vegetação, vivências. -->
+    <section class="work section-pad" id="projetos" data-t="8.2">
+      <div class="work-head">
+        <div>
+          <div class="eyebrow">02 / SELECTED WORK</div>
+          <h2 class="work-title reveal">O projeto<br><span class="serif">ganha vida.</span></h2>
+        </div>
+        <span class="eyebrow">2026 — 2027</span>
+      </div>
+
+      <!-- ── JANELA ÚNICA DE PORTFÓLIO (carrossel) — no lugar dos
+           antigos cards flutuantes. Todas as imagens em sequência,
+           com setas, bolinhas, contador, avanço automático (4,5s,
+           pausa com o mouse em cima) e swipe no celular (BLOCO 14).
+           Para trocar as fotos: substitua os arquivos em
+           assets/imagens/ mantendo o mesmo nome (flutuante-1.jpg…).
+           Nomes/tipos de cada projeto: array GAL_ITENS no BLOCO 14. -->
+      <div class="gallery reveal" id="galeria" aria-roledescription="carrossel" aria-label="Portfólio de projetos">
+        <div class="gal-track">
+          <div class="gal-slide"><img src="assets/imagens/flutuante-1.jpg" alt="Reserva Ômega — sala minimalista com lareira linear"></div>
+          <div class="gal-slide"><img src="assets/imagens/flutuante-2.jpg" alt="Casa Áurea — pé-direito duplo com galeria de arte"></div>
+          <div class="gal-slide"><img src="assets/imagens/flutuante-3.jpg" alt="Apartamento 240 — living com vista da cidade"></div>
+          <div class="gal-slide"><img src="assets/imagens/flutuante-4.jpg" alt="Pátio das Nuvens — sala aberta ao jardim tropical ao pôr do sol"></div>
+          <div class="gal-slide"><img src="assets/imagens/flutuante-5.jpg" alt="Villa Serena — sala de pedra com lareira e relevo artístico"></div>
+          <div class="gal-slide"><img src="assets/imagens/flutuante-6.jpg" alt="Casa Ipê — sala em madeira escura com mármore"></div>
+        </div>
+        <div class="gal-info">
+          <span class="gal-name" id="galNome">Reserva Ômega</span>
+          <div class="gal-dots">
+            <button class="gal-dot on" aria-label="Ir para imagem 1"></button>
+            <button class="gal-dot" aria-label="Ir para imagem 2"></button>
+            <button class="gal-dot" aria-label="Ir para imagem 3"></button>
+            <button class="gal-dot" aria-label="Ir para imagem 4"></button>
+            <button class="gal-dot" aria-label="Ir para imagem 5"></button>
+            <button class="gal-dot" aria-label="Ir para imagem 6"></button>
+          </div>
+          <span class="gal-type" id="galTipo">Interior / CGI</span>
+        </div>
+        <button class="gal-arrow gal-prev" aria-label="Imagem anterior">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button class="gal-arrow gal-next" aria-label="Próxima imagem">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <span class="gal-count" id="galCount">01 / 06</span>
+      </div>
+
+      <!-- ── CONFIGURADOR ARQUITETÔNICO (no lugar da antiga tarja de
+           serviços). O cliente monta o escopo: escala & tipologia,
+           disciplinas & entregáveis e mood & direção de arte. O painel
+           "Resumo da configuração" calcula o cronograma estimado e o
+           botão envia tudo pelo modal de leads (BLOCO 16).
+           PRAZOS PRÉ-DEFINIDOS: data-base (dias de base da escala) e
+           data-dias (acréscimo de cada disciplina) — edite aqui mesmo.
+           Regra: (base + disciplinas) − 20% de pipeline paralelo. -->
+      <div class="cfg" id="configurador">
+        <div class="cfg-form">
+          <div class="cfg-grupo reveal">
+            <span class="cfg-label">01 · Escala &amp; tipologia arquitetônica</span>
+            <div class="cfg-opts g3" data-grupo="escala">
+              <button class="cfg-opt sel" data-val="Boutique / Residência" data-base="15" type="button"><b>Boutique / Residência</b><small>Escala íntima</small></button>
+              <button class="cfg-opt" data-val="Torre Vertical" data-base="25" type="button"><b>Torre Vertical</b><small>Fachada + áreas comuns</small></button>
+              <button class="cfg-opt" data-val="Masterplan / Complexo" data-base="40" type="button"><b>Masterplan / Complexo</b><small>Grande escala</small></button>
+            </div>
+          </div>
+          <div class="cfg-grupo reveal">
+            <span class="cfg-label">02 · Disciplinas &amp; entregáveis</span>
+            <div class="cfg-opts g2" data-grupo="disciplinas">
+              <button class="cfg-opt sel" data-val="Still CGI (8K)" data-dias="10" type="button"><b>Still CGI (8K)</b><small>Perspectivas externas &amp; internas</small><span class="prazo">+10d</span></button>
+              <button class="cfg-opt" data-val="Tour Virtual 360°" data-dias="8" type="button"><b>Tour Virtual 360°</b><small>Navegação WebGL &amp; VR</small><span class="prazo">+8d</span></button>
+              <button class="cfg-opt" data-val="Plantas Humanizadas" data-dias="5" type="button"><b>Plantas Humanizadas</b><small>Tipologias &amp; implantação</small><span class="prazo">+5d</span></button>
+              <button class="cfg-opt" data-val="Filme &amp; Animação 3D" data-dias="12" type="button"><b>Filme &amp; Animação 3D</b><small>Direção cinematográfica 4K</small><span class="prazo">+12d</span></button>
+            </div>
+          </div>
+          <div class="cfg-grupo reveal">
+            <span class="cfg-label">03 · Mood &amp; direção de arte</span>
+            <div class="cfg-opts g3" data-grupo="mood">
+              <button class="cfg-opt sel" data-val="Golden Hour Editorial" type="button"><b>Golden Hour</b><small>Luz editorial quente</small></button>
+              <button class="cfg-opt" data-val="Luz Difusa / Galeria" type="button"><b>Luz Difusa</b><small>Galeria, sombras suaves</small></button>
+              <button class="cfg-opt" data-val="Blue Hour Noturno" type="button"><b>Blue Hour</b><small>Noturno cinematográfico</small></button>
+            </div>
+          </div>
+        </div>
+        <aside class="cfg-painel reveal" aria-label="Resumo da configuração">
+          <div class="eyebrow">NEXO Build Sheet</div>
+          <h3>Resumo da configuração
+            <button class="cfg-copy" id="cfgCopy" type="button" aria-label="Copiar resumo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            </button>
+          </h3>
+          <div class="cfg-linha"><span>Escala</span><b id="cfgEsc">Boutique / Residência</b></div>
+          <div class="cfg-linha"><span>Direção de arte</span><b class="gold" id="cfgMood">Golden Hour Editorial</b></div>
+          <div class="cfg-linha"><span>Disciplinas</span><b id="cfgDisc">Still CGI (8K)</b></div>
+          <div class="cfg-crono">
+            <div><small>Cronograma estimado</small><strong id="cfgDias">—</strong></div>
+            <em>Pipeline paralelo</em>
+          </div>
+          <button class="cfg-enviar" id="cfgSend" type="button">Enviar configuração ao ateliê →</button>
+          <p class="cfg-nota">Estimativa pré-definida para planejamento — o cronograma final depende do material do projeto.</p>
+        </aside>
+      </div>
+
+      <!-- ── próximos serviços: título + vídeo flutuante centralizado.
+           Salve o vídeo em assets/videos/proximos-servicos.mp4 (1080p,
+           H.264, sem áudio) mantendo o nome do arquivo. Enquanto o
+           arquivo não existir, um aviso discreto aparece no card. -->
+      <h2 class="prox-title reveal">Próximos <span class="serif">serviços</span></h2>
+      <div class="prox-media">
+        <video id="prox-video" src="assets/videos/proximos-servicos.mp4" muted loop playsinline preload="metadata"></video>
+        <div class="prox-aviso">Seu vídeo aqui<br><strong>assets/videos/proximos-servicos.mp4</strong></div>
+      </div>
+    </section>
+
+    <!-- ═══ CAPÍTULO 3 · ENTRE AS TORRES (11.6s → 13.2s) ═══
+         A câmera desce entre as torres até a entrada do saguão. -->
+    <section class="process section-pad" id="processo" data-t="11.6">
+      <div class="process-grid">
+        <div>
+          <div class="eyebrow">03 / PROCESSO</div>
+          <h2 class="process-title reveal">Do conceito<br>à <span class="serif">decisão.</span></h2>
+        </div>
+        <div class="steps">
+          <div class="step reveal"><span class="step-no">01</span><div><h3>Imersão</h3><p>Entendemos projeto, público, posicionamento e objetivo comercial.</p></div></div>
+          <div class="step reveal"><span class="step-no">02</span><div><h3>Direção</h3><p>Construímos linguagem visual, composição, luz, materiais e narrativa.</p></div></div>
+          <div class="step reveal"><span class="step-no">03</span><div><h3>Produção</h3><p>Modelagem, look development, iluminação, render e pós-produção.</p></div></div>
+          <div class="step reveal"><span class="step-no">04</span><div><h3>Entrega</h3><p>Arquivos finais preparados para apresentação, marketing e vendas.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ CAPÍTULO 4 · CHEGADA (13.2s → 14.3s) ═══
+         Aproximação em movimento do saguão. -->
+    <section class="statement" id="manifesto" data-t="13.2">
+      <div class="statement-inner">
+        <div class="eyebrow" style="margin-bottom:35px">04 / MANIFESTO</div>
+        <h2 class="reveal">
+          Não fazemos<br>
+          apenas <span class="serif">renders.</span><br>
+          Criamos percepção.
+        </h2>
+        <div class="statement-meta">
+          <span>NEXO STUDIO</span><span>Ideia → Imagem → Desejo</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ PROVA SOCIAL · PARCEIROS & CLIENTES ═══
+         Faixa discreta de confiança entre o Manifesto e o Contato
+         (nomes em serif itálico, sem depoimentos).
+         ⚠ TROQUE os nomes abaixo pelos seus clientes/parceiros reais —
+         procure class="partner" aqui no HTML. -->
+    <section class="partners" id="parceiros">
+      <div class="partners-inner">
+        <div class="eyebrow reveal">Quem já confia na NEXO</div>
+        <div class="partners-row">
+          <span class="partner reveal">Vista Incorporadora</span>
+          <span class="partner reveal">Grupo Terra</span>
+          <span class="partner reveal">Hotel Meridiano</span>
+          <span class="partner reveal">Aurora Construtora</span>
+          <span class="partner reveal">Ateliê Norte</span>
+          <span class="partner reveal">Prumo Engenharia</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ CAPÍTULO 5 · SAGUÃO (14.3s → 15s) ═══
+         "BEM VINDO NEXO Studio" — o vídeo termina exatamente aqui. -->
+    <section class="contact" id="contato" data-t="14.3">
+      <div class="contact-inner">
+        <div class="eyebrow" style="margin-bottom:30px">05 / START A PROJECT</div>
+        <h2 class="reveal">Vamos tornar<br><span class="serif">sua ideia</span><br>visível.</h2>
+        <div class="contact-row">
+          <a class="contact-email" href="mailto:contato@nexostudio.com.br">contato@nexostudio.com.br</a>
+          <div class="contact-small">São Paulo — Brasil<br>Atendimento sob demanda</div>
+        </div>
+        <div class="lead-cta-wrap reveal">
+          <button class="lead-cta" id="leadOpen" type="button"><span class="lead-cta-line"></span>Solicitar proposta</button>
+          <span class="lead-cta-note">Resposta em até 24h úteis — sem compromisso</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ PRÉ-RODAPÉ — chamada final + badge de agenda.
+         O botão abre o modal de leads (BLOCO 11) já preparado para
+         agendar uma reunião de direção. Badge "slots abertos" =
+         sinal de disponibilidade de produção. -->
+    <section class="prefoot">
+      <div class="prefoot-inner">
+        <div class="prefoot-left">
+          <div class="eyebrow reveal">NEXO Studio // São Paulo — Global</div>
+          <h2 class="reveal">Pronto para dar forma<br>visual ao seu próximo<br><span class="serif">marco arquitetônico?</span></h2>
+        </div>
+        <div class="prefoot-right reveal">
+          <button class="prefoot-cta" id="prefootCta" type="button">Agendar reunião de direção
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
+          </button>
+          <span class="prefoot-badge"><i aria-hidden="true"></i>Slots de produção abertos</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- botão flutuante de leads (aparece só no celular, após o 1º dobramento) -->
+  <button class="lead-fab" id="leadFab" type="button">Solicitar proposta</button>
+
+  <!-- ═══ MODAL DE LEADS — formulário de captação (BLOCO 11) ═══ -->
+  <div id="lead-modal" aria-hidden="true">
+    <div class="lead-backdrop"></div>
+    <div class="lead-panel" role="dialog" aria-modal="true" aria-label="Solicitar proposta">
+      <button class="lead-close" id="leadClose" type="button" aria-label="Fechar">✕</button>
+      <div class="eyebrow">05 / START A PROJECT</div>
+      <h3 class="lead-title">Vamos conversar<br><span class="serif">sobre o seu projeto?</span></h3>
+
+      <form id="leadForm">
+        <div class="lead-field">
+          <label for="lf-nome">Nome *</label>
+          <input id="lf-nome" name="nome" type="text" required placeholder="Seu nome">
+        </div>
+        <div class="lead-row">
+          <div class="lead-field">
+            <label for="lf-email">E-mail *</label>
+            <input id="lf-email" name="email" type="email" required placeholder="voce@empresa.com">
+          </div>
+          <div class="lead-field">
+            <label for="lf-fone">WhatsApp / Telefone</label>
+            <input id="lf-fone" name="fone" type="tel" placeholder="(11) 9 0000-0000">
+          </div>
+        </div>
+        <div class="lead-field">
+          <label for="lf-tipo">Tipo de projeto</label>
+          <select id="lf-tipo" name="tipo">
+            <option value="">Selecionar…</option>
+            <option>Residencial</option>
+            <option>Comercial</option>
+            <option>Lançamento imobiliário</option>
+            <option>Interiores</option>
+            <option>Outro</option>
+          </select>
+        </div>
+        <div class="lead-field">
+          <label for="lf-msg">Conte um pouco do projeto (opcional)</label>
+          <textarea id="lf-msg" name="msg" rows="3" placeholder="Localização, metragem, prazo…"></textarea>
+        </div>
+        <button class="lead-send" id="leadSend" type="submit">Enviar solicitação</button>
+        <p class="lead-alt">Prefere falar agora? <a id="leadWa" href="#" target="_blank" rel="noopener">WhatsApp</a> · <a id="leadMail" href="#">e-mail direto</a></p>
+      </form>
+
+      <div class="lead-ok" id="leadOk" hidden>
+        <h4>Recebido.<br><span class="serif">Obrigado!</span></h4>
+        <p>Retornamos em até 24h úteis — ou fale agora no <a id="leadWa2" href="#" target="_blank" rel="noopener">WhatsApp</a>.</p>
+        <button class="lead-again" id="leadOkBtn" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ RODAPÉ — mapa de apoio (padrão landing page) ═══
+       ⚠ TROQUE os placeholders: procure "TROQUE" neste HTML —
+       endereço, telefone, e-mail, horário, redes sociais,
+       páginas institucionais. Guia no LEIA-ME.txt. -->
+  <footer class="foot" id="rodape">
+    <div class="foot-inner">
+      <div class="foot-top">
+        <div class="foot-brand">
+          <a href="#inicio" class="foot-logo">NEXO<span class="serif">.</span></a>
+          <p class="foot-tag">Visualização arquitetônica que transforma projetos em desejo, compreensão e decisão.</p>
+          <div class="foot-social">
+            <!-- ⚠ TROQUE os "#" pelos links dos seus perfis -->
+            <a href="#" data-todo aria-label="Instagram">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+            </a>
+            <a href="#" data-todo aria-label="LinkedIn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4V8h4v2"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+            </a>
+            <a href="#" data-todo aria-label="YouTube">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"/><path d="m10 15 5-3-5-3z"/></svg>
+            </a>
+          </div>
+        </div>
+        <div class="foot-cols">
+          <div class="foot-col">
+            <span class="eyebrow">Navegação</span>
+            <a href="#estudio">Estúdio</a>
+            <a href="#projetos">Projetos</a>
+            <a href="#configurador">Configurador</a>
+            <a href="#processo">Processo</a>
+            <a href="#contato">Contato</a>
+          </div>
+          <div class="foot-col">
+            <span class="eyebrow">Institucional</span>
+            <!-- ⚠ TROQUE: crie as páginas (ou cole os links reais) e
+                 remova o atributo data-todo para o link navegar -->
+            <a href="#" data-todo>Política de Privacidade</a>
+            <a href="#" data-todo>Termos de Uso</a>
+          </div>
+          <div class="foot-col">
+            <span class="eyebrow">Contato</span>
+            <!-- ⚠ TROQUE os dados abaixo pelos reais do estúdio -->
+            <span>Av. Paulista, 0000 — São Paulo/SP</span>
+            <a href="tel:+5511900000000">+55 (11) 90000-0000</a>
+            <a href="mailto:contato@nexostudio.com.br">contato@nexostudio.com.br</a>
+            <span>Seg–Sex · 9h às 18h</span>
+          </div>
+          <div class="foot-col">
+            <span class="eyebrow">Newsletter</span>
+            <span>Novidades e bastidores do estúdio, uma vez por mês.</span>
+            <!-- mesma chave/config do formulário de leads (BLOCO 11):
+                 Web3Forms configurado → chega por e-mail sozinho;
+                 sem chave → abre o app de e-mail preenchido -->
+            <form class="news-form" id="newsForm">
+              <input type="email" name="email" required placeholder="seu@email.com" aria-label="Seu e-mail">
+              <button type="submit">Assinar</button>
+            </form>
+            <span class="news-ok" id="newsOk" hidden>Pronto! Você está na lista.</span>
+          </div>
+        </div>
+      </div>
+      <div class="foot-base">
+        <span>© 2026 NEXO Studio — Todos os direitos reservados.</span>
+        <span>Architectural Visualization · São Paulo — Brasil</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  /* ════════════════════════════════════════════════════════════════
+     MAPA DOS BLOCOS DE SCRIPT
+     ────────────────────────────────────────────────────────────────
+     BLOCO 1 · LOADER ............. contagem 0→100 e cortina que sobe
+     BLOCO 2 · CURSOR ............. cursor customizado com lerp suave
+     BLOCO 3 · MENU MOBILE ........ abre/fecha o menu fullscreen
+     BLOCO 4 · REVEAL ............. anima a entrada dos textos ao rolar
+     BLOCO 5 · VÍDEO DE FUNDO ..... referências, duração, erro
+     BLOCO 6 · CAPÍTULOS .......... lê os data-t das seções e monta o
+                                    mapa rolagem ↔ tempo do vídeo
+     BLOCO 7 · SCRUB .............. scroll → currentTime (com suavização
+                                    lerp e anti seek-spam)
+     BLOCO 8 · AVISO .............. aviso discreto se o vídeo faltar
+     BLOCO 9 · BOOT ............... inicialização e recálculos
+     BLOCO 10 · FLUTUANTES ........ imagens de destaque (Estúdio) e
+                                    card de vídeo crescem pelo scroll
+     BLOCO 11 · LEADS ............. botão “Solicitar proposta”, modal
+                                    com formulário e envio do lead
+                                    (e-mail / WhatsApp / Web3Forms)
+     BLOCO 12 · VÍDEO PRÓXIMOS .... card de vídeo centralizado, toca
+                                    em loop enquanto está na tela
+     BLOCO 13 · NEWSLETTER ........ cadastro de e-mail do rodapé com
+                                    o mesmo motor de envio dos leads
+     BLOCO 14 · CARROSSEL ......... janela única de portfólio da
+                                    seção 02: setas, bolinhas, contador,
+                                    autoplay e swipe no celular
+     BLOCO 15 · COMPARADOR ........ divisor arrastável Clay vs Render
+                                    no Estúdio (presets + teclado)
+     BLOCO 16 · CONFIGURADOR ...... monta o escopo (escala, disciplinas,
+                                    mood), calcula o cronograma e envia
+                                    pelo modal de leads + pré-rodapé
+     ════════════════════════════════════════════════════════════════ */
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 1 · LOADER
+     Conta de 0 a 100 e levanta a cortina quando a contagem
+     terminar E o vídeo de fundo estiver pronto (ou após 4s no
+     máximo — nunca prende o visitante).
+     ⚠ A cortina é testada por tentarFechar(), chamada por TODOS
+       os caminhos (fim da contagem, vídeo pronto, erro e timeout).
+       Assim não existe combinação que deixe a tela presa.
+     ════════════════════════════════════════════════════════════ */
+    const loader = document.getElementById("loader");
+    const count  = document.getElementById("count");
+    const bar    = document.getElementById("bar");
+    const bgVideo = document.getElementById("scroll-video");
+    let progress = 0, counterDone = false, videoReady = false, fechado = false;
+
+    function tentarFechar(){
+      if(fechado || !counterDone || !videoReady) return;
+      fechado = true;
+      setTimeout(() => loader.classList.add("done"), 250);
+    }
+
+    bgVideo.addEventListener("canplaythrough", () => { videoReady = true; tentarFechar(); }, {once:true});
+    setTimeout(() => { videoReady = true; tentarFechar(); }, 4000);  // nunca prender o loader
+
+    const loaderTimer = setInterval(() => {
+      progress = Math.min(100, progress + Math.floor(Math.random() * 11) + 4);
+      count.textContent = String(progress).padStart(2,"0");
+      bar.style.width = progress + "%";
+      if(progress >= 100){
+        clearInterval(loaderTimer);
+        counterDone = true;
+        tentarFechar();          // contagem acabou → tenta levantar agora
+      }
+    }, 55);
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 2 · CURSOR CUSTOMIZADO (lerp)
+     O círculo "persegue" o mouse com interpolação — movimento
+     pesado, sem tremidas. O pontinho acompanha instantâneo.
+     ════════════════════════════════════════════════════════════ */
+    const cursor = document.querySelector(".cursor");
+    const dot    = document.querySelector(".cursor-dot");
+    if(window.matchMedia("(hover:hover)").matches &&
+       !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      let mx=innerWidth/2, my=innerHeight/2, cx=mx, cy=my;
+      addEventListener("mousemove", e => {
+        mx = e.clientX; my = e.clientY;
+        dot.style.left = mx+"px"; dot.style.top = my+"px";
+      });
+      (function chase(){
+        cx += (mx-cx)*.16; cy += (my-cy)*.16;
+        cursor.style.left = cx+"px"; cursor.style.top = cy+"px";
+        requestAnimationFrame(chase);
+      })();
+      document.querySelectorAll("a,button").forEach(el => {
+        el.addEventListener("mouseenter", () => document.body.classList.add("hovering"));
+        el.addEventListener("mouseleave", () => document.body.classList.remove("hovering"));
+      });
+    }
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 3 · MENU MOBILE
+     ════════════════════════════════════════════════════════════ */
+    const menuBtn = document.getElementById("menuBtn");
+    const mobileMenu = document.getElementById("mobileMenu");
+    menuBtn.addEventListener("click", () => {
+      const open = mobileMenu.classList.toggle("open");
+      document.body.classList.toggle("menu-open", open);
+      menuBtn.textContent = open ? "Fechar" : "Menu";
+    });
+    mobileMenu.querySelectorAll("a").forEach(a => a.addEventListener("click", () => {
+      mobileMenu.classList.remove("open");
+      document.body.classList.remove("menu-open");
+      menuBtn.textContent = "Menu";
+    }));
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 4 · REVEAL ON SCROLL
+     ════════════════════════════════════════════════════════════ */
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if(entry.isIntersecting){
+          entry.target.classList.add("visible");
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, {threshold:.12});
+    document.querySelectorAll(".reveal").forEach(el => revealObserver.observe(el));
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 5 · VÍDEO DE FUNDO
+     Referências básicas e duração real do vídeo (lida do arquivo;
+     se o metadata falhar, usa 15.04 — a duração do transicao-1).
+     ════════════════════════════════════════════════════════════ */
+    const DUR_FALLBACK = 15.04;
+    let DUR = DUR_FALLBACK;
+    const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    bgVideo.addEventListener("loadedmetadata", () => {
+      if(isFinite(bgVideo.duration) && bgVideo.duration > 0){
+        DUR = bgVideo.duration;
+        rebuildMap();
+      }
+    });
+    // se falhar, o vídeo nem cria media — captura no elemento e no <source>
+    function videoFalhou(){
+      bgVideo.style.display = "none";
+      videoReady = true; tentarFechar();   // vídeo não vem → não espera por ele
+      avisar();
+    }
+    bgVideo.addEventListener("error", videoFalhou);
+    bgVideo.querySelector("source").addEventListener("error", videoFalhou);
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 6 · CAPÍTULOS — rolagem ↔ tempo do vídeo
+     Cada <section data-t="X"> diz em que segundo do vídeo a seção
+     "chega" na tela. O script monta âncoras de rolagem:
+
+       âncora da seção = offsetTop − 30% da tela
+       (a última âncora é o fim da página → fim do vídeo)
+
+     Entre duas âncoras o tempo é interpolado. Resultado: cada
+     capítulo do voo acontece junto com a seção certa, sem
+     depender de alturas exatas em pixels.
+     ════════════════════════════════════════════════════════════ */
+    let anchors = [];                       // [{s: rolagem, t: tempo}]
+    function rebuildMap(){
+      anchors = [];
+      const secs = [...document.querySelectorAll("main section[data-t]")];
+      const vh = innerHeight;
+      secs.forEach(sec => {
+        const top = sec.getBoundingClientRect().top + scrollY;
+        anchors.push({ s: Math.max(0, top - vh*.30), t: parseFloat(sec.dataset.t) });
+      });
+      // fim da página → fim do vídeo
+      const maxScroll = document.documentElement.scrollHeight - vh;
+      anchors.push({ s: maxScroll, t: DUR - .04 });
+      anchors.sort((a,b) => a.s - b.s);
+    }
+
+    function tempoNaRolagem(y){
+      if(!anchors.length) return 0;
+      if(y <= anchors[0].s) return anchors[0].t;
+      for(let i=0; i<anchors.length-1; i++){
+        const a = anchors[i], b = anchors[i+1];
+        if(y < b.s){
+          const k = (y - a.s) / Math.max(1, b.s - a.s);
+          return a.t + k * (b.t - a.t);
+        }
+      }
+      return anchors[anchors.length-1].t;
+    }
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 7 · SCRUB — o coração do site
+     O scroll nunca "seta" o vídeo direto: define um tempo-alvo e
+     um loop rAF persegue esse alvo com lerp (suavização). O vídeo
+     fica sempre PAUSADO — só o scroll move o playhead. Com
+     prefers-reduced-motion o fundo fica estático no 1º frame.
+     ════════════════════════════════════════════════════════════ */
+    let targetT = 0, currentT = 0;
+    const bgBox = document.getElementById("interactive-bg");
+
+    function onScroll(){
+      targetT = tempoNaRolagem(scrollY);
+    }
+    function scrubTick(){
+      currentT += (targetT - currentT) * .14;          // perseguição suave
+      if(Math.abs(targetT - currentT) < .002) currentT = targetT;
+      const tt = Math.max(0, Math.min(DUR - .05, currentT));
+      // anti seek-spam: só busca se a diferença vale um quadro
+      if(Math.abs(bgVideo.currentTime - tt) > 1/24){
+        try{ bgVideo.currentTime = tt; }catch(e){}
+      }
+      // véu de legibilidade abre no capítulo final (saguão em plena luz)
+      const velo = currentT < 12.6 ? 1 : Math.max(.45, 1 - (currentT - 12.6) * .55 / 1.7);
+      bgBox.style.setProperty("--velo", velo.toFixed(3));
+      requestAnimationFrame(scrubTick);
+    }
+    if(!REDUCED){
+      addEventListener("scroll", onScroll, {passive:true});
+    }
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 10 · IMAGENS FLUTUANTES — nascem, crescem e somem
+     A imagem de destaque do Estúdio e o card de vídeo
+     (Próximos serviços) são dirigidos pelo scroll, frame a
+     frame, nos DOIS sentidos:
+       • chegando de baixo → nascem pequenos e vão crescendo
+       • passando do centro → encolhem até desaparecer
+     A matemática usa o centro do card na tela (o centro não muda
+     com scale, então não há realimentação) e a altura de layout
+     (offsetHeight, imune ao transform).
+     O portfólio da seção 02 agora é um carrossel fixo (BLOCO 14)
+     e não participa mais deste motor.
+     ════════════════════════════════════════════════════════════ */
+    const floatCards = [...document.querySelectorAll(".destaque-media,.prox-media")].map(el => ({el, h: 0}));
+
+    function cacheFloats(){
+      floatCards.forEach(f => { f.h = f.el.offsetHeight; });   // altura de layout, sem transform
+    }
+
+    function floatTick(){
+      const vh = innerHeight;
+      const P = .22;                                        // patamar: tamanho cheio perto do centro
+      for(const f of floatCards){
+        const r = f.el.getBoundingClientRect();
+        const x = (r.top + r.height/2 - vh/2) / (vh/2 + f.h/2); // +1 borda de baixo · 0 centro · -1 borda de cima
+        let s, o;
+        if(x > P){                                          // chegando de baixo → cresce
+          const xg = (x - P) / (1 - P);
+          s = 1 - Math.pow(xg, 1.35) * .82;   o = 1 - xg * 1.25;
+        }else if(x < -P){                                   // subindo além do patamar → encolhe até sumir
+          const xs = (x + P) / (1 - P);
+          s = Math.pow(1 + xs, 1.25);         o = 1 + xs * 1.25;
+        }else{                                              // na frente da tela → tamanho cheio
+          s = 1;                              o = 1;
+        }
+        s = Math.max(0, Math.min(1, s));
+        o = Math.max(0, Math.min(1, o));
+        if(o <= 0 || s < .02){ f.el.style.visibility = "hidden"; continue; }
+        f.el.style.visibility = "visible";
+        f.el.style.transform = "scale(" + s.toFixed(4) + ") rotate(" + (x * 2.4).toFixed(2) + "deg)";
+        f.el.style.opacity = o.toFixed(3);
+      }
+      requestAnimationFrame(floatTick);
+    }
+    if(!REDUCED){
+      cacheFloats();
+      addEventListener("resize", cacheFloats);
+      addEventListener("load", cacheFloats);
+      if(document.fonts && document.fonts.ready) document.fonts.ready.then(cacheFloats);
+      requestAnimationFrame(floatTick);
+    }
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 14 · CARROSSEL DO PORTFÓLIO (janela única da seção 02)
+     Uma moldura, todas as imagens: setas laterais, bolinhas,
+     contador "01 / 06", avanço automático a cada 4,5s (pausa com
+     o mouse em cima) e swipe no celular.
+     Para renomear projetos, edite o array GAL_ITENS abaixo
+     (nome e tipo de cada imagem, na ordem dos slides).
+     ════════════════════════════════════════════════════════════ */
+    const galeria = document.getElementById("galeria");
+    if(galeria){
+      const galTrack  = galeria.querySelector(".gal-track");
+      const galQtd    = galeria.querySelectorAll(".gal-slide").length;
+      const galNomeEl = document.getElementById("galNome");
+      const galTipoEl = document.getElementById("galTipo");
+      const galCount  = document.getElementById("galCount");
+      const galDots   = [...galeria.querySelectorAll(".gal-dot")];
+      const GAL_ITENS = [
+        ["Reserva Ômega",   "Interior / CGI"],
+        ["Casa Áurea",      "Residential / Interior"],
+        ["Apartamento 240", "Interior / Archviz"],
+        ["Pátio das Nuvens","Residential / Archviz"],
+        ["Villa Serena",    "Interior / CGI"],
+        ["Casa Ipê",        "Residential / Film"]
+      ];
+      let galI = 0, galTimer = null;
+      const galPad = n => String(n).padStart(2, "0");
+
+      function galVai(n, peloUsuario){
+        galI = (n + galQtd) % galQtd;
+        galTrack.style.transform = "translateX(" + (-galI * 100) + "%)";
+        galDots.forEach((d, k) => d.classList.toggle("on", k === galI));
+        const item = GAL_ITENS[galI] || ["", ""];
+        galNomeEl.textContent = item[0];
+        galTipoEl.textContent = item[1];
+        galCount.textContent  = galPad(galI + 1) + " / " + galPad(galQtd);
+        if(peloUsuario) galAuto();
+      }
+      function galAuto(){
+        clearInterval(galTimer);
+        if(!REDUCED) galTimer = setInterval(() => galVai(galI + 1), 4500);
+      }
+      function galPausa(){
+        clearInterval(galTimer);
+        galTimer = null;
+      }
+
+      galeria.querySelector(".gal-prev").addEventListener("click", () => galVai(galI - 1, true));
+      galeria.querySelector(".gal-next").addEventListener("click", () => galVai(galI + 1, true));
+      galDots.forEach((d, k) => d.addEventListener("click", () => galVai(k, true)));
+      galeria.addEventListener("mouseenter", galPausa);
+      galeria.addEventListener("mouseleave", galAuto);
+      let galX0 = null;
+      galeria.addEventListener("touchstart", e => {
+        galX0 = e.touches[0].clientX;
+        galPausa();
+      }, {passive:true});
+      galeria.addEventListener("touchend", e => {
+        if(galX0 === null) return;
+        const dx = e.changedTouches[0].clientX - galX0;
+        if(Math.abs(dx) > 40) galVai(galI + (dx < 0 ? 1 : -1), true);
+        galX0 = null;
+      });
+
+      galVai(0);
+      galAuto();
+    }
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 15 · COMPARADOR CLAY vs RENDER (2º bloco do Estúdio)
+     Divisor arrastável: clay à esquerda, render final à direita.
+     Arraste com mouse ou dedo, clique nos presets (100% CGI,
+     50/50, 100% Clay) ou use ← → com o teclado.
+     O clay usa assets/imagens/clay-comparador.jpg; sem esse
+     arquivo, o próprio render final recebe um filtro P&B
+     (clay-fallback, aplicado no onerror do HTML).
+     ════════════════════════════════════════════════════════════ */
+    const clayWrap = document.getElementById("clayWrap");
+    if(clayWrap){
+      const clayImg = document.getElementById("clayImg");
+      const clayBar = document.getElementById("clayBar");
+      let clayP = 50, clayAnimT = null;
+      function claySet(p, animar){
+        clayP = Math.max(0, Math.min(100, p));
+        if(animar){
+          clayWrap.classList.add("clay-anim");
+          clearTimeout(clayAnimT);
+          clayAnimT = setTimeout(() => clayWrap.classList.remove("clay-anim"), 600);
+        }
+        clayImg.style.clipPath = "inset(0 " + (100 - clayP) + "% 0 0)";
+        clayBar.style.left = clayP + "%";
+        clayWrap.setAttribute("aria-valuenow", Math.round(clayP));
+      }
+      function clayPeloPonto(e){
+        const r = clayWrap.getBoundingClientRect();
+        claySet(((e.clientX - r.left) / r.width) * 100);
+      }
+      clayWrap.addEventListener("pointerdown", e => {
+        if(e.target.closest(".clay-presets")) return;
+        clayWrap.setPointerCapture(e.pointerId);
+        clayPeloPonto(e);
+        const mv = ev => clayPeloPonto(ev);
+        const up = () => {
+          clayWrap.removeEventListener("pointermove", mv);
+          clayWrap.removeEventListener("pointerup", up);
+          clayWrap.removeEventListener("pointercancel", up);
+        };
+        clayWrap.addEventListener("pointermove", mv);
+        clayWrap.addEventListener("pointerup", up);
+        clayWrap.addEventListener("pointercancel", up);
+      });
+      clayWrap.querySelectorAll(".clay-presets button").forEach(b => {
+        b.addEventListener("click", () => claySet(+b.dataset.p, true));
+      });
+      clayWrap.addEventListener("keydown", e => {
+        if(e.key === "ArrowLeft"){  claySet(clayP - 4, true); e.preventDefault(); }
+        if(e.key === "ArrowRight"){ claySet(clayP + 4, true); e.preventDefault(); }
+      });
+      claySet(50);
+    }
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 16 · CONFIGURADOR ARQUITETÔNICO (seção 02) + PRÉ-RODAPÉ
+     Escala (1 escolha) + disciplinas (várias) + direção de arte
+     (1 escolha). O painel calcula o cronograma estimado:
+       (base da escala + soma das disciplinas) − 20% pipeline paralelo
+     — bases e prazos ficam nos data-base / data-dias do HTML.
+     "Enviar configuração ao ateliê" abre o modal de leads (BLOCO 11)
+     com o resumo na mensagem; o botão do pré-rodapé também abre o
+     modal (mensagem de reunião de direção).
+     ════════════════════════════════════════════════════════════ */
+    const cfgRoot = document.getElementById("configurador");
+    if(cfgRoot){
+      const gEscala = cfgRoot.querySelector('[data-grupo="escala"]');
+      const gDisc   = cfgRoot.querySelector('[data-grupo="disciplinas"]');
+      const gMood   = cfgRoot.querySelector('[data-grupo="mood"]');
+      const cfgEsc  = document.getElementById("cfgEsc");
+      const cfgMood = document.getElementById("cfgMood");
+      const cfgDisc = document.getElementById("cfgDisc");
+      const cfgDias = document.getElementById("cfgDias");
+
+      function cfgEstado(){
+        const esc   = gEscala.querySelector(".sel");
+        const mood  = gMood.querySelector(".sel");
+        const discs = [...gDisc.querySelectorAll(".sel")];
+        const base  = +esc.dataset.base;
+        const soma  = discs.reduce((t, d) => t + (+d.dataset.dias || 0), 0);
+        return {
+          escala: esc.dataset.val,
+          mood: mood.dataset.val,
+          disc: discs.map(d => d.dataset.val),
+          dias: Math.max(5, Math.ceil((base + soma) * .8))  // pipeline paralelo: −20%
+        };
+      }
+      function cfgTexto(r){
+        return "Configuração do escopo (montada no site):\n" +
+          "• Escala: " + r.escala + "\n" +
+          "• Direção de arte: " + r.mood + "\n" +
+          "• Disciplinas: " + (r.disc.join(", ") || "—") + "\n" +
+          "• Cronograma estimado: " + r.dias + " dias úteis (pipeline paralelo)";
+      }
+      function cfgPinta(){
+        const r = cfgEstado();
+        cfgEsc.textContent  = r.escala;
+        cfgMood.textContent = r.mood;
+        cfgDisc.textContent = r.disc.length ? r.disc.join(" · ") : "Nenhuma selecionada";
+        cfgDias.textContent = r.dias + (r.dias === 1 ? " dia útil" : " dias úteis");
+      }
+
+      cfgRoot.querySelectorAll(".cfg-opts").forEach(grupo => {
+        grupo.addEventListener("click", e => {
+          const opt = e.target.closest(".cfg-opt");
+          if(!opt) return;
+          if(grupo.dataset.grupo === "disciplinas"){
+            opt.classList.toggle("sel");
+            if(!grupo.querySelector(".sel")) opt.classList.add("sel");  // sempre ≥1
+          }else{
+            grupo.querySelectorAll(".cfg-opt").forEach(o => o.classList.remove("sel"));
+            opt.classList.add("sel");
+          }
+          cfgPinta();
+        });
+      });
+      cfgPinta();
+
+      // copiar o resumo para a área de transferência
+      document.getElementById("cfgCopy").addEventListener("click", () => {
+        const b = document.getElementById("cfgCopy");
+        const pronto = () => { b.classList.add("ok"); setTimeout(() => b.classList.remove("ok"), 1200); };
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(cfgTexto(cfgEstado())).then(pronto).catch(() => {});
+        }
+      });
+
+      // enviar → modal de leads já preenchido (BLOCO 11)
+      document.getElementById("cfgSend").addEventListener("click", () => {
+        preencherLeadCom(cfgTexto(cfgEstado()));
+      });
+    }
+
+    // pré-rodapé: "Agendar reunião de direção" → modal com mensagem pronta
+    const prefootCta = document.getElementById("prefootCta");
+    if(prefootCta){
+      prefootCta.addEventListener("click", () => {
+        preencherLeadCom("Olá, NEXO! Gostaria de agendar uma reunião de direção para conversar sobre o meu projeto.");
+      });
+    }
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 8 · AVISO DE VÍDEO AUSENTE
+     Se assets/transicao/transicao-1.mp4 não existir, o fundo fica
+     preto (comportamento normal) e este aviso discreto diz o
+     caminho exato esperado — facilita achar erro de pasta/nome.
+     ════════════════════════════════════════════════════════════ */
+    function avisar(){
+      const a = document.getElementById("bg-aviso");
+      a.textContent = "⚠ vídeo de fundo não encontrado — esperado em assets/transicao/transicao-1.mp4";
+      a.style.display = "block";
+    }
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 11 · CAPTAÇÃO DE LEADS
+     Botão "Solicitar proposta" + modal com formulário.
+     ── CONFIGURAÇÃO (edite SÓ este bloco) ──────────────────────
+     LEADS.whatsapp       ex.: "5511991234567" (55 + DDD + nº, só
+                          dígitos). Preenchido = o envio abre o
+                          WhatsApp do estúdio com a mensagem pronta.
+     LEADS.chaveWeb3Forms chave GRÁTIS de web3forms.com. Com ela o
+                          lead chega POR E-MAIL sozinho (o cliente
+                          nem sai do site).
+     LEADS.emailDestino   opcional; vazio = usa o e-mail da seção
+                          Contato (contato@nexostudio.com.br).
+     ORDEM DE ENVIO:  Web3Forms → WhatsApp → e-mail (mailto).
+     Sem configurar nada o formulário JÁ FUNCIONA: abre o app de
+     e-mail do visitante com nome, tipo de projeto e mensagem
+     preenchidos, destinados ao e-mail do estúdio.
+     ════════════════════════════════════════════════════════════ */
+    const LEADS = {
+      whatsapp: "",        // ⚠ ex.: "5511991234567" — vazio = desligado
+      chaveWeb3Forms: "",  // ⚠ cole aqui sua chave grátis — vazio = desligado
+      emailDestino: ""     // opcional — vazio = contato@nexostudio.com.br
+    };
+    const EMAIL_NEXO = LEADS.emailDestino || "contato@nexostudio.com.br";
+
+    const leadModal = document.getElementById("lead-modal");
+    const leadForm  = document.getElementById("leadForm");
+    const leadOk    = document.getElementById("leadOk");
+    const leadFab   = document.getElementById("leadFab");
+
+    function resetLead(){ leadForm.hidden = false; leadOk.hidden = true; }
+    function abrirLead(){
+      resetLead();
+      leadModal.classList.add("open");
+      leadModal.setAttribute("aria-hidden","false");
+      document.body.classList.add("lead-lock");
+      atualizaFab();
+    }
+    function fecharLead(){
+      leadModal.classList.remove("open");
+      leadModal.setAttribute("aria-hidden","true");
+      document.body.classList.remove("lead-lock");
+      atualizaFab();
+    }
+    // preenche a mensagem do modal com texto pronto (usado pelo
+    // configurador e pelo pré-rodapé — BLOCO 16) e abre o modal
+    function preencherLeadCom(msg){
+      resetLead();
+      const lfMsg = document.getElementById("lf-msg");
+      if(lfMsg) lfMsg.value = msg;
+      abrirLead();
+    }
+    document.getElementById("leadOpen").addEventListener("click", abrirLead);
+    leadFab.addEventListener("click", abrirLead);
+    document.getElementById("leadClose").addEventListener("click", fecharLead);
+    document.getElementById("leadOkBtn").addEventListener("click", fecharLead);
+    leadModal.querySelector(".lead-backdrop").addEventListener("click", fecharLead);
+    addEventListener("keydown", e => {
+      if(e.key === "Escape" && leadModal.classList.contains("open")) fecharLead();
+    });
+
+    // botão flutuante: só no celular, depois do 1º dobramento
+    function atualizaFab(){
+      const show = scrollY > innerHeight * .8
+        && !leadModal.classList.contains("open")
+        && !document.body.classList.contains("menu-open");
+      leadFab.classList.toggle("show", show);
+    }
+    addEventListener("scroll", atualizaFab, {passive:true});
+    atualizaFab();
+
+    // links diretos do rodapé do modal e da tela de sucesso
+    const WA_URL = LEADS.whatsapp
+      ? "https://wa.me/" + LEADS.whatsapp.replace(/\D/g,"") : "";
+    const leadWa = document.getElementById("leadWa");
+    const leadWa2 = document.getElementById("leadWa2");
+    if(WA_URL){ leadWa.href = WA_URL; leadWa2.href = WA_URL; }
+    else{ leadWa.style.display = "none"; leadWa2.style.display = "none"; }
+    document.getElementById("leadMail").href = "mailto:" + EMAIL_NEXO;
+
+    // CTA fixo do topo: abre o mesmo modal do botão flutuante
+    document.getElementById("navCta").addEventListener("click", e => {
+      e.preventDefault();
+      abrirLead();
+    });
+
+    function dadosDoLead(fd){
+      return {
+        nome : fd.get("nome").trim(),
+        email: fd.get("email").trim(),
+        fone : (fd.get("fone") || "").trim(),
+        tipo : (fd.get("tipo") || "").trim(),
+        msg  : (fd.get("msg")  || "").trim()
+      };
+    }
+    function textoDoLead(d){
+      return "Olá, NEXO! Meu nome é " + d.nome + "." +
+        (d.tipo ? "\nTipo de projeto: " + d.tipo : "") +
+        (d.fone ? "\nTelefone/WhatsApp: " + d.fone : "") +
+        (d.email ? "\nE-mail: " + d.email : "") +
+        (d.msg  ? "\n\n" + d.msg : "");
+    }
+    function mostrarOk(){
+      const btn = document.getElementById("leadSend");
+      btn.disabled = false; btn.textContent = "Enviar solicitação";
+      leadForm.reset();          // limpa os campos para o próximo contato
+      leadForm.hidden = true;
+      leadOk.hidden = false;
+    }
+
+    leadForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      if(!leadForm.checkValidity()){ leadForm.reportValidity(); return; }
+      const d = dadosDoLead(new FormData(leadForm));
+      const btn = document.getElementById("leadSend");
+      btn.disabled = true; btn.textContent = "Enviando…";
+
+      // 1) Web3Forms configurado → o lead chega por e-mail (silencioso)
+      if(LEADS.chaveWeb3Forms){
+        try{
+          const r = await fetch("https://api.web3forms.com/submit", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({
+              access_key: LEADS.chaveWeb3Forms,
+              assunto: "Lead — site NEXO Studio",
+              nome: d.nome, email: d.email, telefone: d.fone,
+              tipo: d.tipo, mensagem: d.msg
+            })
+          });
+          const j = await r.json();
+          if(j.success){ mostrarOk(); return; }
+        }catch(err){ /* rede falhou → cai para o próximo canal */ }
+      }
+
+      // 2) WhatsApp configurado → abre o chat com a mensagem pronta
+      if(LEADS.whatsapp){
+        const url = WA_URL + "?text=" + encodeURIComponent(textoDoLead(d));
+        const w = window.open(url, "_blank");
+        if(w) w.opener = null;
+        // se o navegador bloquear o popup, o link do rodapé resolve
+        mostrarOk(); return;
+      }
+
+      // 3) Nada configurado → app de e-mail do visitante abre preenchido
+      location.href = "mailto:" + EMAIL_NEXO +
+        "?subject=" + encodeURIComponent("Projeto " + (d.tipo || "") + " — contato de " + d.nome) +
+        "&body=" + encodeURIComponent(textoDoLead(d));
+      mostrarOk();
+    });
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 12 · VÍDEO "PRÓXIMOS SERVIÇOS"
+     Toca em loop (sem som) enquanto o card está na tela e pausa
+     quando sai. muted + playsinline permitem o autoplay nos
+     celulares. Arquivo: assets/videos/proximos-servicos.mp4
+     ════════════════════════════════════════════════════════════ */
+    const proxVideo = document.getElementById("prox-video");
+    const proxAviso = document.querySelector(".prox-aviso");
+    if(proxVideo){
+      if(proxAviso) proxVideo.addEventListener("loadeddata", () => proxAviso.remove());
+      const proxObs = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+          if(e.isIntersecting) proxVideo.play().catch(()=>{});
+          else proxVideo.pause();
+        });
+      }, {threshold:.25});
+      proxObs.observe(proxVideo);
+    }
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 13 · NEWSLETTER (rodapé) + LINKS-PLACEHOLDER
+     O cadastro usa o MESMO motor dos leads (config LEADS acima):
+     1) chave Web3Forms configurada → o e-mail chega sozinho;
+     2) sem chave → o app de e-mail do visitante abre preenchido.
+     (WhatsApp não se aplica a newsletter.)
+     Os links marcados com data-todo são placeholders e não
+     navegam até você preencher os "#" (redes, políticas).
+     ════════════════════════════════════════════════════════════ */
+    const newsForm = document.getElementById("newsForm");
+    const newsOk   = document.getElementById("newsOk");
+    if(newsForm){
+      newsForm.addEventListener("submit", async e => {
+        e.preventDefault();
+        if(!newsForm.checkValidity()){ newsForm.reportValidity(); return; }
+        const email = (newsForm.email.value || "").trim();
+        const btn = newsForm.querySelector("button");
+        btn.disabled = true; btn.textContent = "Enviando…";
+
+        // 1) Web3Forms configurado → cadastro chega por e-mail (silencioso)
+        if(LEADS.chaveWeb3Forms){
+          try{
+            const r = await fetch("https://api.web3forms.com/submit", {
+              method:"POST",
+              headers:{"Content-Type":"application/json"},
+              body: JSON.stringify({
+                access_key: LEADS.chaveWeb3Forms,
+                assunto: "Newsletter — site NEXO Studio",
+                newsletter: email,
+                nome: "Assinatura de newsletter (rodapé)"
+              })
+            });
+            const j = await r.json();
+            if(j.success){ newsPronto(btn); return; }
+          }catch(err){ /* rede falhou → cai para o e-mail */ }
+        }
+
+        // 2) Sem chave → app de e-mail abre com o endereço preenchido
+        location.href = "mailto:" + EMAIL_NEXO +
+          "?subject=" + encodeURIComponent("Assinatura da newsletter — site NEXO") +
+          "&body=" + encodeURIComponent("Quero receber as novidades da NEXO Studio.\nMeu e-mail: " + email);
+        newsPronto(btn);
+      });
+    }
+    function newsPronto(btn){
+      btn.disabled = false; btn.textContent = "Assinar";
+      newsForm.reset();
+      newsForm.hidden = true;
+      newsOk.hidden = false;
+    }
+    document.querySelectorAll("[data-todo]").forEach(a =>
+      a.addEventListener("click", e => e.preventDefault()));
+
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 9 · BOOT
+     ════════════════════════════════════════════════════════════ */
+    rebuildMap();
+    onScroll();
+    currentT = targetT;                       // abre no frame do topo
+    addEventListener("resize", rebuildMap);
+    addEventListener("load", rebuildMap);
+    if(document.fonts && document.fonts.ready) document.fonts.ready.then(rebuildMap);
+    if(!REDUCED) requestAnimationFrame(scrubTick);
+  </script>
+</body>
+</html>

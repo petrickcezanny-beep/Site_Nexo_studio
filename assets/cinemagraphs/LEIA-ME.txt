@@ -1,0 +1,9 @@
+Coloque aqui os vídeos dos cards de projeto:
+
+  casa-aurea-loop.mp4
+  apto-240-loop.mp4
+
+Formato recomendado: H.264, sem áudio (o site já configura
+autoplay/loop/muted no <video>).
+Enquanto os arquivos não estiverem aqui, os cards mostram
+apenas a foto (poster) — o site continua funcionando.
