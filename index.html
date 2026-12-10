@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0a0908">
   <meta name="description" content="NEXO Studio — visualização arquitetônica que transforma projetos em desejo, compreensão e decisão.">
   <title>NEXO Studio — Architectural Visualization</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230a0908' stroke='%23c9a15c' stroke-width='3'/%3E%3Ctext x='32' y='43' font-family='Georgia,serif' font-size='30' fill='%23c9a15c' text-anchor='middle'%3EN%3C/text%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -821,11 +822,15 @@
        📁 Coloque ao lado deste HTML:
          assets/transicao/transicao-1.mp4      (vídeo do voo)
          assets/transicao/poster-transicao.jpg (1º frame, decorativo)
+         assets/transicao/transicao-1-leve.mp4 (OPCIONAL — versão
+             econômica que o site usa sozinho em conexões lentas,
+             BLOCO 7.1. Sem este arquivo nada quebra.)
        ⚠️ O arquivo deve se chamar exatamente transicao-1.mp4
           (uma extensão só — não .mp4.mp4)
        ═══════════════════════════════════════════════ -->
   <div id="interactive-bg" aria-hidden="true">
     <video id="scroll-video" muted playsinline preload="auto"
+           data-leve="assets/transicao/transicao-1-leve.mp4"
            poster="assets/transicao/poster-transicao.jpg">
       <source src="assets/transicao/transicao-1.mp4" type="video/mp4">
     </video>
@@ -1500,9 +1505,20 @@
       currentT += (targetT - currentT) * .14;          // perseguição suave
       if(Math.abs(targetT - currentT) < .002) currentT = targetT;
       const tt = Math.max(0, Math.min(DUR - .05, currentT));
+      // rede lenta: enquanto o download não alcança o playhead, o
+      // vídeo "segura" na borda do buffer em vez de congelar num
+      // trecho que ainda não chegou — e vai avançando conforme o
+      // buffer cresce. Com o vídeo inteiro carregado, não atua.
+      let alvo = tt;
+      try{
+        if(bgVideo.readyState < 3 && bgVideo.buffered.length){
+          const limite = bgVideo.buffered.end(bgVideo.buffered.length - 1) - .35;
+          if(limite > .1 && alvo > limite) alvo = limite;
+        }
+      }catch(e){}
       // anti seek-spam: só busca se a diferença vale um quadro
-      if(Math.abs(bgVideo.currentTime - tt) > 1/24){
-        try{ bgVideo.currentTime = tt; }catch(e){}
+      if(Math.abs(bgVideo.currentTime - alvo) > 1/24){
+        try{ bgVideo.currentTime = alvo; }catch(e){}
       }
       // véu de legibilidade abre no capítulo final (saguão em plena luz)
       const velo = currentT < 12.6 ? 1 : Math.max(.45, 1 - (currentT - 12.6) * .55 / 1.7);
@@ -1512,6 +1528,47 @@
     if(!REDUCED){
       addEventListener("scroll", onScroll, {passive:true});
     }
+
+  /* ════════════════════════════════════════════════════════════
+     BLOCO 7.1 · REDE LENTA — versão leve do vídeo sob demanda
+     Em conexões lentas o vídeo grande demora para encher o buffer
+     e o folhear "empaca" nos trechos ainda não baixados. Defesas:
+       1) conexão declarada lenta (2g/3g ou economia de dados)
+          começa DIRETO na versão leve;
+       2) se 4s depois o download não alcançou nem ~2,5s de vídeo
+          (rede realmente devagar), troca para a leve mantendo o
+          tempo atual — a duração é idêntica, nada sai do lugar.
+     A versão leve é OPCIONAL: sem o arquivo tudo segue igual.
+     ════════════════════════════════════════════════════════════ */
+    const CAMINHO_LEVE = bgVideo.dataset.leve || "";
+    function usarLeve(){
+      if(!CAMINHO_LEVE || bgVideo.currentSrc.indexOf("transicao-1-leve") > -1) return;
+      const t = bgVideo.currentTime;
+      bgVideo.src = CAMINHO_LEVE;
+      bgVideo.load();
+      bgVideo.addEventListener("loadedmetadata", () => {
+        try{ bgVideo.currentTime = Math.min(t, bgVideo.duration - .1); }catch(e){}
+      }, {once:true});
+    }
+    try{
+      const cx = navigator.connection || {};
+      if(cx.saveData || /^(slow-)?2g$/.test(cx.effectiveType || "")){
+        usarLeve();
+      }else if(CAMINHO_LEVE){
+        const inicio = performance.now();
+        let maxBuf = 0;
+        const vigia = setInterval(() => {
+          try{
+            const buf = bgVideo.buffered.length ? bgVideo.buffered.end(bgVideo.buffered.length - 1) : 0;
+            maxBuf = Math.max(maxBuf, buf);
+            if(bgVideo.readyState === 4 && buf >= DUR - .1){ clearInterval(vigia); }
+            else if(performance.now() - inicio > 4000 && maxBuf < 2.5){
+              clearInterval(vigia); usarLeve();
+            }
+          }catch(e){ clearInterval(vigia); }
+        }, 400);
+      }
+    }catch(e){}
 
 
   /* ════════════════════════════════════════════════════════════
@@ -1790,23 +1847,22 @@
 
 
   /* ════════════════════════════════════════════════════════════
-     /* ════════════════════════════════════════════════════════════
-       BLOCO 11 · CAPTAÇÃO DE LEADS
-       Botão "Solicitar proposta" + modal com formulário.
-       ── CONFIGURAÇÃO (edite SÓ este bloco) ──────────────────────
-       LEADS.whatsapp       ex.: "5511991234567" (55 + DDD + nº, só
-                            dígitos). Preenchido = o envio abre o
-                            WhatsApp do estúdio com a mensagem pronta.
-       LEADS.chaveWeb3Forms chave GRÁTIS de web3forms.com. Com ela o
-                            lead chega POR E-MAIL sozinho (o cliente
-                            nem sai do site).
-       LEADS.emailDestino   opcional; vazio = usa o e-mail da seção
-                            Contato (contato@nexostudio.com.br).
-       ORDEM DE ENVIO:  Web3Forms → WhatsApp → e-mail (mailto).
-       Sem configurar nada o formulário JÁ FUNCIONA: abre o app de
-       e-mail do visitante com nome, tipo de projeto e mensagem
-       preenchidos, destinados ao e-mail do estúdio.
-       ════════════════════════════════════════════════════════════ */
+     BLOCO 11 · CAPTAÇÃO DE LEADS
+     Botão "Solicitar proposta" + modal com formulário.
+     ── CONFIGURAÇÃO (edite SÓ este bloco) ──────────────────────
+     LEADS.whatsapp       ex.: "5511991234567" (55 + DDD + nº, só
+                          dígitos). Preenchido = o envio abre o
+                          WhatsApp do estúdio com a mensagem pronta.
+     LEADS.chaveWeb3Forms chave GRÁTIS de web3forms.com. Com ela o
+                          lead chega POR E-MAIL sozinho (o cliente
+                          nem sai do site).
+     LEADS.emailDestino   opcional; vazio = usa o e-mail da seção
+                          Contato (contato@nexostudio.com.br).
+     ORDEM DE ENVIO:  Web3Forms → WhatsApp → e-mail (mailto).
+     Sem configurar nada o formulário JÁ FUNCIONA: abre o app de
+     e-mail do visitante com nome, tipo de projeto e mensagem
+     preenchidos, destinados ao e-mail do estúdio.
+     ════════════════════════════════════════════════════════════ */
     const LEADS = {
       whatsapp: "5511915726792",
       chaveWeb3Forms: "f649f62d-96e1-4dd9-a094-f4d406ad6ee9",
