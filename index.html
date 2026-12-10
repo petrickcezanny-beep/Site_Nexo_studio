@@ -1509,11 +1509,17 @@
       // vídeo "segura" na borda do buffer em vez de congelar num
       // trecho que ainda não chegou — e vai avançando conforme o
       // buffer cresce. Com o vídeo inteiro carregado, não atua.
+      // ⚠ Com o buffer VAZIO (primeiros segundos em rede lenta) o
+      // playhead segura NO INÍCIO: perseguir o alvo agora faria o
+      // navegador abandonar o preload e buscar o trecho distante do
+      // seek — tela congelada por dezenas de segundos.
       let alvo = tt;
       try{
-        if(bgVideo.readyState < 3 && bgVideo.buffered.length){
-          const limite = bgVideo.buffered.end(bgVideo.buffered.length - 1) - .35;
-          if(limite > .1 && alvo > limite) alvo = limite;
+        if(bgVideo.readyState < 3){
+          const bf = bgVideo.buffered;
+          const fim = bf.length ? bf.end(bf.length - 1) : 0;
+          if(fim > .45){ alvo = Math.min(alvo, fim - .35); }
+          else{ alvo = 0; }
         }
       }catch(e){}
       // anti seek-spam: só busca se a diferença vale um quadro
