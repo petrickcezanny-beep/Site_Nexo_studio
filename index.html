@@ -63,6 +63,9 @@
     }
     #interactive-bg video{
       width:100%;height:100%;object-fit:cover;display:block;
+      /* camada GPU: reduz custo de paint no scrub */
+      transform:translateZ(0);backface-visibility:hidden;
+      will-change:contents;
     }
     /* véu de legibilidade: mais leve no topo, mais denso embaixo */
     #interactive-bg:after{
@@ -1494,65 +1497,73 @@
 
 
   /* ════════════════════════════════════════════════════════════
-     BLOCO 7 · SCRUB — o coração do site
-     O scroll nunca "seta" o vídeo direto: define um tempo-alvo e
-     um loop rAF persegue esse alvo com lerp (suavização). O vídeo
-     fica sempre PAUSADO — só o scroll move o playhead. Com
-     prefers-reduced-motion o fundo fica estático no 1º frame.
+     BLOCO 7 · SCRUB v2 — travamento residual
+     Com vídeo all-intra o gargalo deixa de ser o GOP e passa a ser:
+       1) lerp lento (vídeo "atrasa" do scroll → sensação de trava)
+       2) seeks repetidos no mesmo frame / enquanto seeking=true
+       3) decode de 1280px em CPU no GitHub Pages
 
-     Otimizações p/ fluidez (esp. GitHub Pages / CDN):
-       • lerp adaptativo (rápido quando longe, suave quando perto)
-       • quantização no grid de frames (1/24s) — evita micro-seeks
-       • não busca enquanto o seek anterior ainda não terminou
-       • segura na borda do buffer se o download não alcançou
-       • exige readyState >= 2 antes de seek
-     Funciona melhor com vídeo all-intra (keyframe em todo quadro)
-     ou GOP curto (keyint ≤ 6). Ver assets/transicao/ reencodado.
+     Estratégia v2:
+       • tracking bem mais apertado ao scroll (lerp alto)
+       • 1 seek por FRAME de vídeo (índice inteiro 0..360)
+       • timeout de segurança no flag seeking (não trava o loop)
+       • epsilon +0.001 no currentTime (ajuda Chrome/Safari)
+       • throttle mínimo de ~16ms entre seeks
      ════════════════════════════════════════════════════════════ */
-    let targetT = 0, currentT = 0, lastSeekT = -1, seeking = false;
-    const FRAME = 1/24;
+    let targetT = 0, currentT = 0, lastFrame = -1, seeking = false, seekTO = 0;
+    let lastSeekMs = 0;
+    const FPS = 24;
+    const FRAME = 1 / FPS;
     const bgBox = document.getElementById("interactive-bg");
 
-    // garante estado pausado (scrub manual, nunca play())
     try{ bgVideo.pause(); }catch(e){}
-    bgVideo.addEventListener("seeking", () => { seeking = true; });
-    bgVideo.addEventListener("seeked",  () => { seeking = false; });
+    bgVideo.addEventListener("seeking", () => {
+      seeking = true;
+      clearTimeout(seekTO);
+      // se seeked não vier (bug ocasional), libera em 60ms
+      seekTO = setTimeout(() => { seeking = false; }, 60);
+    });
+    bgVideo.addEventListener("seeked", () => {
+      seeking = false;
+      clearTimeout(seekTO);
+    });
 
     function onScroll(){
       targetT = tempoNaRolagem(scrollY);
     }
-    function scrubTick(){
+    function scrubTick(now){
       const delta = targetT - currentT;
-      // lerp adaptativo: scroll grande → alcança rápido; fino → suave
-      const k = Math.abs(delta) > 0.85 ? 0.28 : (Math.abs(delta) > 0.25 ? 0.16 : 0.11);
+      // tracking apertado: o playhead acompanha o scroll de perto
+      const k = Math.abs(delta) > 1.2 ? 0.55 : (Math.abs(delta) > 0.35 ? 0.4 : 0.28);
       currentT += delta * k;
-      if(Math.abs(targetT - currentT) < 0.0012) currentT = targetT;
+      if(Math.abs(targetT - currentT) < 0.008) currentT = targetT;
 
-      let alvo = Math.max(0, Math.min(DUR - 0.04, currentT));
+      let t = Math.max(0, Math.min(DUR - 0.05, currentT));
 
-      // rede lenta: não avançar além do que já chegou no buffer
+      // não passar do buffer (rede lenta)
       try{
         if(bgVideo.buffered && bgVideo.buffered.length){
-          const limite = bgVideo.buffered.end(bgVideo.buffered.length - 1) - 0.25;
-          if(limite > 0.08 && alvo > limite) alvo = limite;
+          const limite = bgVideo.buffered.end(bgVideo.buffered.length - 1) - 0.15;
+          if(limite > 0.05 && t > limite) t = limite;
         }
       }catch(e){}
 
-      // quantiza no grid de frames — reduz seeks sub-frame inúteis
-      alvo = Math.round(alvo / FRAME) * FRAME;
-
-      const diff = Math.abs((bgVideo.currentTime || 0) - alvo);
-      // só busca se: não está seeking, tem dados, e vale pelo menos ~1 frame
-      if(!seeking && bgVideo.readyState >= 2 && diff >= FRAME * 0.85){
-        if(Math.abs(alvo - lastSeekT) >= FRAME * 0.5){
+      // um seek por frame de vídeo — nunca mais que isso
+      const frame = Math.round(t * FPS);
+      const nowMs = (typeof now === "number") ? now : performance.now();
+      if(frame !== lastFrame && bgVideo.readyState >= 2){
+        // evita spam se o seek anterior ainda não terminou, mas
+        // não bloqueia para sempre (timeout acima libera seeking)
+        if(!seeking || (nowMs - lastSeekMs) > 50){
+          const alvo = Math.min(DUR - 0.04, Math.max(0, frame * FRAME + 0.001));
           try{
             bgVideo.currentTime = alvo;
-            lastSeekT = alvo;
+            lastFrame = frame;
+            lastSeekMs = nowMs;
           }catch(e){}
         }
       }
 
-      // véu de legibilidade abre no capítulo final (saguão em plena luz)
       const velo = currentT < 12.6 ? 1 : Math.max(.45, 1 - (currentT - 12.6) * .55 / 1.7);
       bgBox.style.setProperty("--velo", velo.toFixed(3));
       requestAnimationFrame(scrubTick);
@@ -1584,7 +1595,10 @@
     }
     try{
       const cx = navigator.connection || {};
-      if(cx.saveData || /^(slow-)?2g$/.test(cx.effectiveType || "")){
+      const cores = navigator.hardwareConcurrency || 4;
+      const mobile = matchMedia("(max-width:900px), (pointer:coarse)").matches;
+      // mobile ou CPU fraca → versão 960px (decode bem mais leve no scrub)
+      if(mobile || cores <= 4 || cx.saveData || /^(slow-)?2g$/.test(cx.effectiveType || "")){
         usarLeve();
       }else if(CAMINHO_LEVE){
         const inicio = performance.now();
