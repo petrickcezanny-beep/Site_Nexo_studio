@@ -1436,6 +1436,11 @@
         DUR = bgVideo.duration;
         rebuildMap();
       }
+      try{ bgVideo.pause(); bgVideo.currentTime = 0; }catch(e){}
+    });
+    // força o buffer a preencher o arquivo curto o quanto antes (GitHub Pages)
+    bgVideo.addEventListener("loadeddata", () => {
+      try{ bgVideo.pause(); }catch(e){}
     });
     // se falhar, o vídeo nem cria media — captura no elemento e no <source>
     function videoFalhou(){
@@ -1494,38 +1499,59 @@
      um loop rAF persegue esse alvo com lerp (suavização). O vídeo
      fica sempre PAUSADO — só o scroll move o playhead. Com
      prefers-reduced-motion o fundo fica estático no 1º frame.
+
+     Otimizações p/ fluidez (esp. GitHub Pages / CDN):
+       • lerp adaptativo (rápido quando longe, suave quando perto)
+       • quantização no grid de frames (1/24s) — evita micro-seeks
+       • não busca enquanto o seek anterior ainda não terminou
+       • segura na borda do buffer se o download não alcançou
+       • exige readyState >= 2 antes de seek
+     Funciona melhor com vídeo all-intra (keyframe em todo quadro)
+     ou GOP curto (keyint ≤ 6). Ver assets/transicao/ reencodado.
      ════════════════════════════════════════════════════════════ */
-    let targetT = 0, currentT = 0;
+    let targetT = 0, currentT = 0, lastSeekT = -1, seeking = false;
+    const FRAME = 1/24;
     const bgBox = document.getElementById("interactive-bg");
+
+    // garante estado pausado (scrub manual, nunca play())
+    try{ bgVideo.pause(); }catch(e){}
+    bgVideo.addEventListener("seeking", () => { seeking = true; });
+    bgVideo.addEventListener("seeked",  () => { seeking = false; });
 
     function onScroll(){
       targetT = tempoNaRolagem(scrollY);
     }
     function scrubTick(){
-      currentT += (targetT - currentT) * .14;          // perseguição suave
-      if(Math.abs(targetT - currentT) < .002) currentT = targetT;
-      const tt = Math.max(0, Math.min(DUR - .05, currentT));
-      // rede lenta: enquanto o download não alcança o playhead, o
-      // vídeo "segura" na borda do buffer em vez de congelar num
-      // trecho que ainda não chegou — e vai avançando conforme o
-      // buffer cresce. Com o vídeo inteiro carregado, não atua.
-      // ⚠ Com o buffer VAZIO (primeiros segundos em rede lenta) o
-      // playhead segura NO INÍCIO: perseguir o alvo agora faria o
-      // navegador abandonar o preload e buscar o trecho distante do
-      // seek — tela congelada por dezenas de segundos.
-      let alvo = tt;
+      const delta = targetT - currentT;
+      // lerp adaptativo: scroll grande → alcança rápido; fino → suave
+      const k = Math.abs(delta) > 0.85 ? 0.28 : (Math.abs(delta) > 0.25 ? 0.16 : 0.11);
+      currentT += delta * k;
+      if(Math.abs(targetT - currentT) < 0.0012) currentT = targetT;
+
+      let alvo = Math.max(0, Math.min(DUR - 0.04, currentT));
+
+      // rede lenta: não avançar além do que já chegou no buffer
       try{
-        if(bgVideo.readyState < 3){
-          const bf = bgVideo.buffered;
-          const fim = bf.length ? bf.end(bf.length - 1) : 0;
-          if(fim > .45){ alvo = Math.min(alvo, fim - .35); }
-          else{ alvo = 0; }
+        if(bgVideo.buffered && bgVideo.buffered.length){
+          const limite = bgVideo.buffered.end(bgVideo.buffered.length - 1) - 0.25;
+          if(limite > 0.08 && alvo > limite) alvo = limite;
         }
       }catch(e){}
-      // anti seek-spam: só busca se a diferença vale um quadro
-      if(Math.abs(bgVideo.currentTime - alvo) > 1/24){
-        try{ bgVideo.currentTime = alvo; }catch(e){}
+
+      // quantiza no grid de frames — reduz seeks sub-frame inúteis
+      alvo = Math.round(alvo / FRAME) * FRAME;
+
+      const diff = Math.abs((bgVideo.currentTime || 0) - alvo);
+      // só busca se: não está seeking, tem dados, e vale pelo menos ~1 frame
+      if(!seeking && bgVideo.readyState >= 2 && diff >= FRAME * 0.85){
+        if(Math.abs(alvo - lastSeekT) >= FRAME * 0.5){
+          try{
+            bgVideo.currentTime = alvo;
+            lastSeekT = alvo;
+          }catch(e){}
+        }
       }
+
       // véu de legibilidade abre no capítulo final (saguão em plena luz)
       const velo = currentT < 12.6 ? 1 : Math.max(.45, 1 - (currentT - 12.6) * .55 / 1.7);
       bgBox.style.setProperty("--velo", velo.toFixed(3));
