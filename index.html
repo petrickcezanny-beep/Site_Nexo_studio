@@ -1341,32 +1341,61 @@
        os caminhos (fim da contagem, vídeo pronto, erro e timeout).
        Assim não existe combinação que deixe a tela presa.
      ════════════════════════════════════════════════════════════ */
-    const loader = document.getElementById("loader");
-    const count  = document.getElementById("count");
-    const bar    = document.getElementById("bar");
+      const loader = document.getElementById("loader");
+    const count = document.getElementById("count");
+    const bar = document.getElementById("bar");
     const bgVideo = document.getElementById("scroll-video");
-    let progress = 0, counterDone = false, videoReady = false, fechado = false;
+    deixe progresso = 0, counterDone = false, videoReady = false, fechado = false;
 
-    function tentarFechar(){
+    /* loader · NEXO conecta — constelação + letras, lidas pelo MESMO
+       progress do contador (zero lógica nova de tempo ou rede) */
+    const lwEls = [...document.querySelectorAll(".lw")];
+    const lcSvg = document.querySelector(".loader-const");
+    const NSX = "http://www.w3.org/2000/svg";
+    const NXDOT = [[36,58],[110,34],[186,62],[252,40],[296,92]];
+    NXDOT.forEach(([x,y],k)=>{
+      const c=document.createElementNS(NSX,"circle");
+      c.setAttribute("cx",x);c.setAttribute("cy",y);c.setAttribute("r",k%2?2.4:3.4);
+      c.setAttribute("opacity","0");lcSvg.appendChild(c);
+    });
+    for(let k=0;k<NXDOT.length-1;k++){
+      const a=NXDOT[k],b=NXDOT[k+1],p=document.createElementNS(NSX,"path");
+      p.setAttribute("d",`M ${a[0]} ${a[1]} Q ${(a[0]+b[0])/2} ${(a[1]+b[1])/2-14} ${b[0]} ${b[1]}`);
+      lcSvg.appendChild(p);
+    }
+    const lcPaths=[...lcSvg.querySelectorAll("path")].map(p=>({el:p,len:p.getTotalLength()}));
+    lcPaths.forEach(p=>{p.el.style.strokeDasharray=p.len+"px";p.el.style.strokeDashoffset=p.len+"px"});
+    const lcDots=[...lcSvg.querySelectorAll("circle")];
+    função loaderConecta(v){
+      lwEls.forEach((s,i)=>s.classList.toggle("on",v>=12+i*17));
+      if(v>=97)lwEls[4].classList.add("settle");
+      lcPaths.forEach((p,k)=>{
+        const t=Math.min(1,Math.max(0,(v-10-k*14)/22));
+        p.el.style.strokeDashoffset=(p.len*Math.pow(1-t,3)).toFixed(1)+"px";
+      });
+      lcDots.forEach((c,k)=>c.setAttribute("opacity",Math.min(1,Math.max(0,(v-6-k*14)/10)).toFixed(2)));
+    }
+
+    função tentarFechar(){
       if(fechado || !counterDone || !videoReady) return;
       fechado = true;
       setTimeout(() => loader.classList.add("done"), 250);
     }
 
     bgVideo.addEventListener("canplaythrough", () => { videoReady = true; tentarFechar(); }, {once:true});
-    setTimeout(() => { videoReady = true; tentarFechar(); }, 4000);  // nunca prender o loader
+    setTimeout(() => { videoReady = true; tentarFechar(); }, 4000); // nunca prenda o loader
 
     const loaderTimer = setInterval(() => {
-      progress = Math.min(100, progress + Math.floor(Math.random() * 11) + 4);
+      progresso = Math.min(100, progresso + Math.floor(Math.random() * 11) + 4);
       count.textContent = String(progress).padStart(2,"0");
-      bar.style.width = progress + "%";
+      barra.estilo.largura = progresso + "%";
+      loaderConecta(progresso);
       if(progress >= 100){
         clearInterval(loaderTimer);
-        counterDone = true;
-        tentarFechar();          // contagem acabou → tenta levantar agora
+        contadorConcluído = verdadeiro;
+        tentarFechar(); // contagem acabou → tenta levantar agora
       }
     }, 55);
-
 
   /* ════════════════════════════════════════════════════════════
      BLOCO 2 · CURSOR CUSTOMIZADO (lerp)
