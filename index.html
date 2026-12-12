@@ -119,6 +119,26 @@
     #count{font-size:clamp(58px,12vw,170px);line-height:.78;color:var(--muted);letter-spacing:-.06em}
     #bar{position:absolute;left:0;bottom:0;height:2px;background:var(--gold);width:0}
 
+    /* loader · NEXO conecta — as letras se assentam no lugar e a
+       constelação desenha junto com o progresso que já existe.
+       Nada aqui cria animação própria: tudo é dirigido por #count. */
+    .loader-stage{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+    .loader-const{position:absolute;width:min(430px,80vw);height:auto;opacity:.9}
+    .loader-const path{fill:none;stroke:rgba(199,164,106,.5);stroke-width:.7;vector-effect:non-scaling-stroke}
+    .loader-const circle{fill:var(--gold)}
+    .loader-word{position:relative;display:flex;align-items:baseline;gap:.02em;
+      font-size:clamp(58px,11vw,150px);line-height:.78;letter-spacing:-.06em;font-weight:300}
+    .lw{display:inline-block;opacity:0;filter:blur(7px);
+      transform:translate(calc(var(--sx)*var(--lsc,1)),calc(var(--sy)*var(--lsc,1))) rotate(var(--sr)) scale(.82);
+      transition:opacity .8s,filter .8s,transform .9s cubic-bezier(.2,.9,.25,1.15)}
+    .lw.on{opacity:1;filter:blur(0);transform:none}
+    .lw-dot{font-family:"Instrument Serif",Georgia,serif;font-style:italic;color:var(--gold);font-weight:400}
+    .lw-dot.settle{animation:lw-settle .5s cubic-bezier(.3,1.6,.4,1)}
+    @keyframes lw-settle{0%{transform:translateY(-14px);opacity:0}60%{transform:translateY(3px);opacity:1}100%{transform:none}}
+    #count{margin-left:auto}
+    @media (max-width:520px){.loader-word{--lsc:.5}}
+    @media (prefers-reduced-motion:reduce){.lw{transition:none;filter:none}.lw-dot.settle{animation:none}}
+
     /* nav — cabeçalho CÁPSULA flutuante (padrão do novo modelo):
        fundo translúcido com blur, borda arredondada, monograma dourado
        e botões à direita. Sem mix-blend-mode (a pílula tem fundo
@@ -815,7 +835,16 @@
 
 <body>
   <div id="loader">
-    <div class="loader-logo">N</div>
+    <div class="loader-stage">
+      <svg class="loader-const" viewBox="0 0 320 170" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+      <div class="loader-word">
+        <span class="lw" style="--sx:-90px;--sy:-56px;--sr:-18deg">N</span>
+        <span class="lw" style="--sx:64px;--sy:-84px;--sr:14deg">E</span>
+        <span class="lw" style="--sx:104px;--sy:58px;--sr:-24deg">X</span>
+        <span class="lw" style="--sx:-58px;--sy:72px;--sr:20deg">O</span>
+        <span class="lw lw-dot" style="--sx:30px;--sy:104px;--sr:38deg">.</span>
+      </div>
+    </div>
     <div id="count">00</div>
     <div id="bar"></div>
   </div>
@@ -1341,18 +1370,18 @@
        os caminhos (fim da contagem, vídeo pronto, erro e timeout).
        Assim não existe combinação que deixe a tela presa.
      ════════════════════════════════════════════════════════════ */
-      const loader = document.getElementById("loader");
-    const count = document.getElementById("count");
-    const bar = document.getElementById("bar");
+    const loader = document.getElementById("loader");
+    const count  = document.getElementById("count");
+    const bar    = document.getElementById("bar");
     const bgVideo = document.getElementById("scroll-video");
-    deixe progresso = 0, counterDone = false, videoReady = false, fechado = false;
+    let progress = 0, counterDone = false, videoReady = false, fechado = false;
 
     /* loader · NEXO conecta — constelação + letras, lidas pelo MESMO
        progress do contador (zero lógica nova de tempo ou rede) */
-    const lwEls = [...document.querySelectorAll(".lw")];
-    const lcSvg = document.querySelector(".loader-const");
-    const NSX = "http://www.w3.org/2000/svg";
-    const NXDOT = [[36,58],[110,34],[186,62],[252,40],[296,92]];
+    const lwEls  = [...document.querySelectorAll(".lw")];
+    const lcSvg  = document.querySelector(".loader-const");
+    const NSX    = "http://www.w3.org/2000/svg";
+    const NXDOT  = [[36,58],[110,34],[186,62],[252,40],[296,92]];
     NXDOT.forEach(([x,y],k)=>{
       const c=document.createElementNS(NSX,"circle");
       c.setAttribute("cx",x);c.setAttribute("cy",y);c.setAttribute("r",k%2?2.4:3.4);
@@ -1366,7 +1395,7 @@
     const lcPaths=[...lcSvg.querySelectorAll("path")].map(p=>({el:p,len:p.getTotalLength()}));
     lcPaths.forEach(p=>{p.el.style.strokeDasharray=p.len+"px";p.el.style.strokeDashoffset=p.len+"px"});
     const lcDots=[...lcSvg.querySelectorAll("circle")];
-    função loaderConecta(v){
+    function loaderConecta(v){
       lwEls.forEach((s,i)=>s.classList.toggle("on",v>=12+i*17));
       if(v>=97)lwEls[4].classList.add("settle");
       lcPaths.forEach((p,k)=>{
@@ -1376,26 +1405,27 @@
       lcDots.forEach((c,k)=>c.setAttribute("opacity",Math.min(1,Math.max(0,(v-6-k*14)/10)).toFixed(2)));
     }
 
-    função tentarFechar(){
+    function tentarFechar(){
       if(fechado || !counterDone || !videoReady) return;
       fechado = true;
       setTimeout(() => loader.classList.add("done"), 250);
     }
 
     bgVideo.addEventListener("canplaythrough", () => { videoReady = true; tentarFechar(); }, {once:true});
-    setTimeout(() => { videoReady = true; tentarFechar(); }, 4000); // nunca prenda o loader
+    setTimeout(() => { videoReady = true; tentarFechar(); }, 4000);  // nunca prender o loader
 
     const loaderTimer = setInterval(() => {
-      progresso = Math.min(100, progresso + Math.floor(Math.random() * 11) + 4);
+      progress = Math.min(100, progress + Math.floor(Math.random() * 11) + 4);
       count.textContent = String(progress).padStart(2,"0");
-      barra.estilo.largura = progresso + "%";
-      loaderConecta(progresso);
+      bar.style.width = progress + "%";
+      loaderConecta(progress);
       if(progress >= 100){
         clearInterval(loaderTimer);
-        contadorConcluído = verdadeiro;
-        tentarFechar(); // contagem acabou → tenta levantar agora
+        counterDone = true;
+        tentarFechar();          // contagem acabou → tenta levantar agora
       }
     }, 55);
+
 
   /* ════════════════════════════════════════════════════════════
      BLOCO 2 · CURSOR CUSTOMIZADO (lerp)
